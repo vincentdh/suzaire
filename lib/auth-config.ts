@@ -27,6 +27,15 @@ export type AuthSettings = {
 export const AUTH_BASE_PATH = "/api/auth"
 /** Path of the MCP endpoint (the OAuth protected resource). */
 export const MCP_PATH = "/mcp"
+/** Custom scope: read and write the user's offers. `/mcp` requires it. */
+export const OFFERS_SCOPE = "offers"
+/**
+ * Every scope the authorization server knows. A dynamically registered client
+ * gets all of them as its capability set, and an authorization request without
+ * `scope` falls back to that set, so Claude Code and claude.ai get `offers`
+ * without asking for it.
+ */
+export const OAUTH_SCOPES = ["openid", "profile", "email", "offline_access", OFFERS_SCOPE]
 
 /**
  * The public origin, from configuration only (never from the request's Host
@@ -82,6 +91,10 @@ export function createAuth(settings: AuthSettings) {
       // OAuth 2.1 authorization server for MCP clients (claude.ai, Claude Code).
       mcp({
         resource: origin + MCP_PATH,
+        // Advertised as scopes_supported (authorization server metadata; the
+        // protected resource metadata keeps the non-OIDC ones: `offers`).
+        scopes: OAUTH_SCOPES,
+        clientRegistrationDefaultScopes: OAUTH_SCOPES,
         loginPage: "/sign-in",
         consentPage: "/consent",
         // MCP clients register themselves (RFC 7591) without credentials.

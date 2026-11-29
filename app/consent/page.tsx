@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 
 import { ConsentForm } from "@/components/consent-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { OAUTH_SCOPES } from "@/lib/auth-config.ts"
 import { makeAuth } from "@/lib/auth.ts"
 import { getI18n } from "@/lib/i18n/server.ts"
 
@@ -17,7 +18,7 @@ export async function generateMetadata() {
   return { title: `${t("consent.title")} · Suzaire` }
 }
 
-const KNOWN_SCOPES = new Set(["openid", "profile", "email", "offline_access"])
+const KNOWN_SCOPES = new Set(OAUTH_SCOPES)
 
 export default async function ConsentPage({
   searchParams,

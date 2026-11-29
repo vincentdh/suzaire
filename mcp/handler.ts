@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { eq } from "drizzle-orm"
 import { decodeProtectedHeader, type JWTPayload } from "jose"
 
-import { issuerUrl, mcpResourceUrl, publicOrigin, type Auth } from "../lib/auth-config.ts"
+import { issuerUrl, mcpResourceUrl, OFFERS_SCOPE, publicOrigin, type Auth } from "../lib/auth-config.ts"
 import { user } from "../lib/auth-schema.ts"
 import { DEFAULT_TIME_ZONE, type Ctx, type Db } from "../lib/context.ts"
 import { registerTools } from "./tools.ts"
@@ -18,6 +18,8 @@ import { registerTools } from "./tools.ts"
 // - requireMcpAuth checks the signature (local JWKS), issuer, audience (this
 //   resource only), expiry and `azp`; without a valid token it answers 401 with
 //   `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp"`.
+// - the token must carry the `offers` scope (requiredScopes): without it, 403
+//   with an RFC 6750 `insufficient_scope` challenge naming it.
 // - checkAccessToken adds the token type (`at+jwt`, so an ID token is never
 //   accepted) and a user that still exists.
 // The token's `sub` becomes `ctx.userId`; every write is logged with actor "ai".
@@ -100,7 +102,7 @@ export async function handleMcpRequest(request: Request, deps: McpHandlerDeps): 
       await server.connect(transport)
       return transport.handleRequest(req)
     },
-    { resource, issuer: issuerUrl(deps.baseURL) }
+    { resource, issuer: issuerUrl(deps.baseURL), requiredScopes: [OFFERS_SCOPE] }
   )
   return protectedHandler(request)
 }

@@ -57,12 +57,13 @@
     "title": "Authorize access",
     "intro": "{{client}} wants to access your Suzaire account.",
     "unnamedClient": "An unnamed application",
-    "access": "It will be able to read and change your job offers and applications, as you, through the MCP server. Requested permissions:",
+    "access": "It will act as you through the MCP server, with these permissions:",
     "scopes": {
       "openid": "Confirm your identity",
       "profile": "Your name",
       "email": "Your email address",
-      "offline_access": "Stay connected (refresh token)"
+      "offline_access": "Stay connected (refresh token)",
+      "offers": "Read and change your job offers and applications"
     },
     "redirect": "If you allow it, you will be sent back to {{host}}.",
     "warning": "Only allow an application you are connecting yourself right now.",

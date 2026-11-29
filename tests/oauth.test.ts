@@ -89,7 +89,7 @@ function authorizePath(clientId: string, challenge: string, extra: Record<string
     response_type: "code",
     client_id: clientId,
     redirect_uri: REDIRECT,
-    scope: "openid offline_access",
+    scope: "openid offline_access offers",
     state: "xyz",
     code_challenge: challenge,
     code_challenge_method: "S256",
@@ -100,8 +100,13 @@ function authorizePath(clientId: string, challenge: string, extra: Record<string
 }
 
 /** Follows the flow to a code: authorize (signed in) -> consent page -> accept. */
-async function getCode(clientId: string, cookie: string, challenge: string): Promise<string> {
-  const res = await call(authorizePath(clientId, challenge), { cookie })
+async function getCode(
+  clientId: string,
+  cookie: string,
+  challenge: string,
+  extra: Record<string, string> = {}
+): Promise<string> {
+  const res = await call(authorizePath(clientId, challenge, extra), { cookie })
   assert.equal(res.status, 302)
   let location = new URL(res.headers.get("location")!, BASE)
   if (location.pathname === "/consent") {
@@ -168,15 +173,17 @@ describe("MCP OAuth", async () => {
   it("publishes protected resource and authorization server metadata", async () => {
     const prm = await auth.handler(new Request(url("/.well-known/oauth-protected-resource/mcp")))
     assert.equal(prm.status, 200)
-    const doc = (await prm.json()) as { resource: string; authorization_servers: string[] }
+    const doc = (await prm.json()) as { resource: string; authorization_servers: string[]; scopes_supported: string[] }
     assert.equal(doc.resource, RESOURCE)
     assert.deepEqual(doc.authorization_servers, [`${BASE}/api/auth`])
+    assert.deepEqual(doc.scopes_supported, ["offers"])
 
     const as = (await auth.api.getOAuthServerConfig()) as unknown as Record<string, unknown>
     assert.equal(as.issuer, `${BASE}/api/auth`)
     assert.ok((as.code_challenge_methods_supported as string[]).includes("S256"))
     assert.equal(as.registration_endpoint, `${BASE}/api/auth/oauth2/register`)
     assert.ok(!(as.grant_types_supported as string[]).includes("client_credentials"))
+    assert.ok((as.scopes_supported as string[]).includes("offers"))
   })
 
   it("sends a signed-out user to /sign-in and resumes the flow after sign-in", async () => {
@@ -259,12 +266,48 @@ describe("MCP OAuth", async () => {
     assert.equal(again.status, 400)
   })
 
+  it("refuses a token without the offers scope (403 insufficient_scope)", async () => {
+    const { challenge, verifier } = pkce()
+    const code = await getCode(clientId, alice.cookie, challenge, { scope: "openid offline_access" })
+    const { status, body } = await exchange(clientId, code, verifier)
+    assert.equal(status, 200, JSON.stringify(body))
+    assert.ok(!body.scope.split(" ").includes("offers"))
+    const res = await mcp(body.access_token, listOffers)
+    assert.equal(res.status, 403)
+    const header = res.headers.get("www-authenticate") ?? ""
+    assert.match(header, /^Bearer /)
+    assert.match(header, /error="insufficient_scope"/)
+    assert.match(header, /scope="offers"/)
+  })
+
+  it("grants the offers scope by default when the client asks for no scope", async () => {
+    const { challenge, verifier } = pkce()
+    const params = new URLSearchParams(authorizePath(clientId, challenge).split("?")[1])
+    params.delete("scope")
+    const res = await call(`/api/auth/oauth2/authorize?${params}`, { cookie: alice.cookie })
+    assert.equal(res.status, 302)
+    let location = new URL(res.headers.get("location")!, BASE)
+    if (location.pathname === "/consent") {
+      assert.ok(location.searchParams.get("scope")?.split(" ").includes("offers"), location.search)
+      const consent = await call("/api/auth/oauth2/consent", {
+        cookie: alice.cookie,
+        json: { accept: true, oauth_query: location.search.slice(1) },
+      })
+      location = new URL(((await consent.json()) as { url: string }).url)
+    }
+    const { status, body } = await exchange(clientId, location.searchParams.get("code")!, verifier)
+    assert.equal(status, 200, JSON.stringify(body))
+    assert.ok(body.scope.split(" ").includes("offers"), body.scope)
+    assert.equal((await mcp(body.access_token, listOffers)).status, 200)
+  })
+
   it("answers 401 with WWW-Authenticate without a token", async () => {
     const res = await mcp(undefined, listOffers)
     assert.equal(res.status, 401)
     const header = res.headers.get("www-authenticate") ?? ""
     assert.match(header, /^Bearer /)
     assert.ok(header.includes(`resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`), header)
+    assert.match(header, /scope="offers"/)
   })
 
   it("rejects tampered, foreign and expired tokens", async () => {

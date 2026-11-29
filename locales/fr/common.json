@@ -57,12 +57,13 @@
     "title": "Autoriser l'accès",
     "intro": "{{client}} veut accéder à votre compte Suzaire.",
     "unnamedClient": "Une application sans nom",
-    "access": "Elle pourra lire et modifier vos offres d'emploi et vos candidatures, en votre nom, par le serveur MCP. Permissions demandées :",
+    "access": "Elle agira en votre nom par le serveur MCP, avec ces permissions :",
     "scopes": {
       "openid": "Confirmer votre identité",
       "profile": "Votre nom",
       "email": "Votre adresse courriel",
-      "offline_access": "Rester connectée (jeton d'actualisation)"
+      "offline_access": "Rester connectée (jeton d'actualisation)",
+      "offers": "Lire et modifier vos offres d'emploi et vos candidatures"
     },
     "redirect": "Si vous l'autorisez, Suzaire vous redirigera vers {{host}}.",
     "warning": "N'autorisez qu'une application que vous êtes en train de connecter vous-même.",

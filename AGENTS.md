@@ -69,7 +69,9 @@ this app's folder. This project has its own git repository.
   `/mcp` endpoint as an OAuth protected resource (shared code). `requireMcpAuth`
   (`@better-auth/mcp`) checks the bearer token (signature against the local
   JWKS, issuer, audience = `<BETTER_AUTH_URL>/mcp`, expiry, `azp`), then
-  `checkAccessToken` the type (`at+jwt`) and that the user exists; the token's
+  `checkAccessToken` the type (`at+jwt`) and that the user exists. The token
+  must carry the custom scope `offers` (`OFFERS_SCOPE`, granted by default to
+  registered clients): without it, `403 insufficient_scope`. The token's
   `sub` becomes `ctx.userId`, `actor: "ai"`. No token: `401` with
   `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp"`.
   A browser `Origin` other than `BETTER_AUTH_URL`'s: `403` (replaces the old
