@@ -40,8 +40,8 @@ bun run db:migrate   # create the local D1 database
 bun run dev
 ```
 
-Open <http://localhost:3000>. The database is created on first run in
-`data/suzaire.db`.
+Open <http://localhost:3000>. The database is the local D1 emulation kept in
+`.wrangler/state`.
 
 To import existing offers, put them in `data/seed.json` (an array of offers,
 see `lib/constants.ts` for the fields) and run:
