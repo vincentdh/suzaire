@@ -111,13 +111,30 @@ guard; consider CIMD or pruning unused clients), rate limiting in memory.
   `/mcp`.
 - Done when: claude.ai connects to the remote MCP as a connector.
 
-### 7. Documents (later)
+### 7. Documents
 
-- `documents` table in D1 for metadata, content in R2, presigned URLs for
-  upload and download.
-- MCP tools to read and write an offer's documents.
-- Open question: store documents produced elsewhere, or generate them? The
-  current `.odt` → LibreOffice → PDF workflow cannot run on a Worker.
+**Status: done locally (R2 emulation); the real bucket does not exist yet.**
+Decision: we only store documents, we do not generate them. One cover letter
+per application, PDF, ODT or DOCX, 10 MB at most.
+
+- `documents` table (D1, own migration) for metadata, content in R2 (binding
+  `DOCS`, bucket `suzaire-docs`, local emulation only). Uploads and downloads
+  go through the Worker (no S3 presigned URLs: no account keys).
+- `lib/documents.ts` (validation by extension and content, R2 and D1 ordering
+  described at the top of the file), `lib/signed-url.ts` (HMAC, 10 minutes),
+  endpoints `/api/offers/[id]/cover-letter` (session) and `.../signed` (token).
+- MCP tools `get_cover_letter`, `request_cover_letter_upload`,
+  `delete_cover_letter`; UI in the details and edit dialogs; history events
+  `letter_added`, `letter_replaced`, `letter_removed`.
+- **Before deploying:** enable R2 on the Cloudflare account, create the bucket
+  `suzaire-docs` (`wrangler r2 bucket create suzaire-docs`) and keep
+  `BETTER_AUTH_SECRET` set (it derives the signing key).
+- Checked on `wrangler dev` with the built Worker: session upload, replace,
+  download, delete, signed upload and download. The MCP tools themselves are
+  tested in memory; the OAuth-authenticated `/mcp` call and the UI in a browser
+  were not exercised against R2.
+- Not done: résumé and other document kinds (`kind` is ready for them),
+  orphan sweep for a failed delete of a replaced object (see `lib/documents.ts`).
 
 ### 8. Public launch (later)
 
@@ -146,4 +163,4 @@ Open, before step 8 (public launch):
 
 ## Open questions
 
-- Documents: store or generate (before step 7).
+- Documents: decided, store only (step 7).

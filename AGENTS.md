@@ -54,6 +54,8 @@ this app's folder. This project has its own git repository.
 - `lib/constants.ts`: statuses, work modes, languages and types. No server
   dependency: with `lib/status-colors.ts` and `lib/format.ts`, the only `lib/`
   modules client components may import (`lib/offers.ts` loads Drizzle).
+- `lib/context.ts` also carries the optional `ctx.docs` (R2 bucket); `deleteOffer` and the document functions
+  throw `storage_unavailable` without it when a file exists.
 - `lib/offers.ts`: every operation on offers, async, `ctx` first. **Shared code** between Next.js
   and the MCP server: no `@/` alias, relative imports with the `.ts` extension,
   no non-erasable TypeScript syntax (`enum`, `namespace`, parameter
@@ -63,8 +65,16 @@ this app's folder. This project has its own git repository.
 - `components/`: `offer-card.tsx` (card, next-step buttons, context menu),
   `offer-details.tsx` (read-only details dialog), `offer-dialog.tsx` (add and
   edit form), `offer-history.tsx`, `filter-tabs.tsx`, `toolbar.tsx`.
-- `mcp/tools.ts`: `registerTools(server, ctx)`, the single definition of the MCP
+- `mcp/tools.ts`: `registerTools(server, ctx, { signing })`, the single definition of the MCP
   tools (shared code, same rules as `lib/offers.ts`).
+- `lib/documents.ts`: the cover letter (one per offer; PDF, ODT, DOCX; 10 MB):
+  validation by extension and content (magic bytes, ZIP entries), put / get /
+  delete over R2 (`ctx.docs`, binding `DOCS`) and the `documents` table.
+  `lib/signed-url.ts`: HMAC tokens (user, offer, action, 10 minutes, key
+  derived from `BETTER_AUTH_SECRET`). `lib/document-http.ts`: shared HTTP
+  responses. Routes: `app/api/offers/[id]/cover-letter` (session; PUT takes the
+  raw file and `?filename=`) and `.../signed` (token, no cookie). Both are
+  outside `proxy.ts`. UI: `components/cover-letter.tsx` (details and edit dialogs).
 - `mcp/handler.ts`: `handleMcpRequest(request, { auth, db, baseURL })`, the
   `/mcp` endpoint as an OAuth protected resource (shared code). `requireMcpAuth`
   (`@better-auth/mcp`) checks the bearer token (signature against the local
@@ -225,6 +235,9 @@ offers only).
 - `add_offer`: add an offer.
 - `update_offer`: change an offer's fields, including its status.
 - `add_note`: add a note to an offer's history.
+- `get_cover_letter`: metadata of an offer's cover letter and a signed download URL (10 minutes).
+- `request_cover_letter_upload`: a signed PUT URL (raw file body; PDF, ODT or DOCX, 10 MB) that replaces the letter.
+- `delete_cover_letter`: remove the letter.
 
 ## Known pitfalls
 

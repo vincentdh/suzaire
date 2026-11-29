@@ -8,8 +8,13 @@ main session.
 ## Context
 
 ```ts
-type Ctx = { db: Db; userId: string; actor: "human" | "ai"; timeZone: string }
+type Ctx = { db: Db; userId: string; actor: "human" | "ai"; timeZone: string; docs?: DocsBucket }
 ```
+
+`docs` is optional so every existing signature stays as it is: it is the R2
+bucket (`env.DOCS`, `getCtx()` and the MCP handler set it; scripts do not).
+Only `lib/documents.ts` and `deleteOffer` use it. `DocsBucket` is the subset
+`put` / `get` / `delete` of `R2Bucket`.
 
 - `db`: async Drizzle SQLite database (D1 on a Worker; `nodeDb()` over
   `node:sqlite` in scripts and tests only).
@@ -52,10 +57,28 @@ one D1 `batch()` (a single transaction; D1 has no interactive transactions), so
 a failing statement leaves neither. `Db` requires `batch` (the node:sqlite
 proxy of `lib/node-db.ts` runs a batch inside `BEGIN … COMMIT`).
 
+## Documents (`lib/documents.ts`, `lib/signed-url.ts`)
+
+Table `documents` (`user_id`, `offer_id` cascade, `kind` = `cover_letter`,
+`filename`, `content_type`, `size`, `r2_key`, `uploaded_at`), unique
+`(offer_id, kind)`. Functions, `ctx` first: `getCoverLetter`,
+`listCoverLetters(ctx, ids)`, `getCoverLetterContent`, `putCoverLetter(ctx,
+offerId, { filename, bytes })` (replaces; returns `{ document, replaced }`),
+`deleteCoverLetter`. R2 key: `{userId}/{offerId}/cover_letter/{uuid}`. `put`
+uploads, then swaps the row and logs in one batch, then deletes the old object
+(the new object is deleted if the batch fails); delete removes the object
+first, then the row. `deleteOffer` deletes the objects before the rows.
+Signed token: `{ u, o, action: "download" | "upload", e, f? }`, HMAC-SHA256
+with a key derived from `BETTER_AUTH_SECRET`, 10 minutes, bound to the offer
+in the URL path.
+
 ## Errors (`lib/errors.ts`)
 
 `OfferError` carries `code` and `params`. Codes: `offer_not_found {id}`,
-`employer_required`, `unknown_status {status}`, `note_empty`, `salary_invalid`.
+`employer_required`, `unknown_status {status}`, `note_empty`, `salary_invalid`,
+`invalid_field {field}`, `document_not_found {id}`, `document_empty`,
+`document_too_large {max}`, `document_type_unsupported`, `document_invalid {format}`,
+`storage_unavailable`, `signed_url_invalid`, `signed_url_expired`.
 `errorMessage(code, params)` gives the English default; Server Actions return
 `{ ok: false, error, code, params }`; the UI translates by `code`. MCP tools
 return the English message.
@@ -75,6 +98,9 @@ return the English message.
 | `blocker_lifted` | `{}` |
 | `sent_set` | `{ date }` |
 | `sent_cleared` | `{}` |
+| `letter_added` | `{ filename }` (cover letter stored) |
+| `letter_replaced` | `{ filename }` |
+| `letter_removed` | `{ filename }` |
 | `fields` | `{ fields: string[] }` |
 | `legacy` | `{ body }` (text of an event from before this contract) |
 

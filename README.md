@@ -90,6 +90,13 @@ parent folder, use the same entry:
 | `add_offer`       | Add an offer                                     |
 | `update_offer`    | Change an offer's fields, including its status   |
 | `add_note`        | Add a note to an offer's history                 |
+| `get_cover_letter` | Cover letter metadata and a signed download URL |
+| `request_cover_letter_upload` | Signed URL to PUT a cover letter (PDF, ODT, DOCX, 10 MB) |
+| `delete_cover_letter` | Remove the cover letter                      |
+
+Cover letters are stored in R2 (binding `DOCS`; emulated locally by `bun run
+dev`). An agent cannot send a file inside a tool call, so it gets a short-lived
+signed URL and sends the file with `curl -T letter.pdf "<url>"`.
 
 The first time, Claude Code asks you to authenticate the server (`/mcp`, then
 "Authenticate"): it opens the sign-in page in your browser. The URL in
