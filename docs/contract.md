@@ -12,16 +12,20 @@ type Ctx = { db: Db; userId: string; actor: "human" | "ai"; timeZone: string }
 ```
 
 - `db`: async Drizzle SQLite database (D1 on a Worker; `nodeDb()` over
-  `node:sqlite` in scripts and the stdio MCP server only).
+  `node:sqlite` in scripts and tests only).
 - `userId`: owner of the data. Every query filters on it. In the web UI, the
-  Better Auth user id; `DEFAULT_USER_ID` (`"local"`) in scripts and the stdio
-  MCP server. `scripts/claim-local.ts <email>` moves `local` offers to an account.
+  Better Auth user id of the session; on `/mcp`, the `sub` of the OAuth access
+  token (the user who approved the MCP client); `DEFAULT_USER_ID` (`"local"`)
+  in scripts only. `scripts/claim-local.ts <email>` moves `local` offers to an account.
 - `actor`: who writes the history. `"human"` for the web UI, `"ai"` for MCP.
 - `timeZone`: IANA name (default `America/Toronto`); dates are not UTC.
 - Web UI: `getCtx()` in `lib/request-context.ts` builds it per request from the
   `DB` binding and the Better Auth session; without a valid session it calls
-  `redirect("/sign-in")` (Server Actions must `unstable_rethrow`). Track 1b builds its own `Ctx`
-  per MCP call (`actor: "ai"`).
+  `redirect("/sign-in")` (Server Actions must `unstable_rethrow`).
+- MCP: `handleMcpRequest()` in `mcp/handler.ts` builds it per request
+  (`actor: "ai"`) once the bearer token is verified (audience
+  `<BETTER_AUTH_URL>/mcp`, issuer `<BETTER_AUTH_URL>/api/auth`, expiry, type
+  `at+jwt`, user exists); without a valid token, `401` and no `Ctx`.
 - No `getDb()` singleton, no global `setActor`.
 
 ## Schema (`lib/schema.ts`)
