@@ -24,7 +24,7 @@ import type {
 } from "./constants.ts"
 import type { Ctx } from "./context.ts"
 import { OfferError } from "./errors.ts"
-import { offerEvents, offers } from "./schema.ts"
+import { documents, offerEvents, offers } from "./schema.ts"
 
 export { STATUSES, STATUS_CODES, SENT_STATUSES, WORK_MODES, LANGUAGES, statusLabel, isStatus, isSent }
 export type { Actor, StatusCode, WorkMode, Language, Offer, OfferEvent }
@@ -70,8 +70,8 @@ function local(timeZone: string, d = new Date()): string {
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`
 }
-const today = (ctx: Ctx) => local(ctx.timeZone).slice(0, 10)
-const now = (ctx: Ctx) => local(ctx.timeZone)
+export const today = (ctx: Ctx) => local(ctx.timeZone).slice(0, 10)
+export const now = (ctx: Ctx) => local(ctx.timeZone)
 
 function clean(value: unknown): string | number | null {
   if (value === undefined || value === null) return null
@@ -205,7 +205,7 @@ export async function listEventsByOffer(
 // statement rolls back the whole batch.
 
 /** The insert of `events`, not run (for a batch). `offerId` may be SQL (`last_insert_rowid()`). */
-function insertEvents(ctx: Ctx, offerId: number | SQL, events: EventPayload[], at = now(ctx)) {
+export function insertEvents(ctx: Ctx, offerId: number | SQL, events: EventPayload[], at = now(ctx)) {
   return ctx.db
     .insert(offerEvents)
     .values(events.map((e) => ({ offer_id: offerId as number, at, kind: e.kind, data: e.data, actor: ctx.actor })))
@@ -370,10 +370,22 @@ export async function addNote(ctx: Ctx, id: number, body: string): Promise<Offer
 
 export async function deleteOffer(ctx: Ctx, id: number): Promise<void> {
   const mine = and(eq(offers.id, id), eq(offers.user_id, ctx.userId))
+  // Stored files first: an R2 delete is idempotent, so if the database write
+  // fails the retry finds the rows and finishes. The other order could leave
+  // an object that no row points to, which nothing would ever clean up.
+  const stored = await ctx.db
+    .select({ r2_key: documents.r2_key })
+    .from(documents)
+    .where(and(eq(documents.offer_id, id), eq(documents.user_id, ctx.userId)))
+  if (stored.length) {
+    if (!ctx.docs) throw new OfferError("storage_unavailable")
+    for (const { r2_key } of stored) await ctx.docs.delete(r2_key)
+  }
   // The history goes in the same batch. ON DELETE CASCADE would do it too;
   // explicit, it does not depend on the foreign_keys pragma.
   const owned = ctx.db.select({ id: offers.id }).from(offers).where(mine)
   await ctx.db.batch([
+    ctx.db.delete(documents).where(inArray(documents.offer_id, owned)),
     ctx.db.delete(offerEvents).where(inArray(offerEvents.offer_id, owned)),
     ctx.db.delete(offers).where(mine),
   ])

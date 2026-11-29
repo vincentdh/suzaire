@@ -25,6 +25,19 @@ export type Ctx = {
   actor: Actor
   /** IANA time zone used for dates and times ("today", event timestamps). */
   timeZone: string
+  /**
+   * R2 bucket for documents (`env.DOCS` on the Worker; absent in scripts). Only
+   * the document functions and `deleteOffer` use it; without it they throw
+   * `storage_unavailable` rather than leave a stored file behind.
+   */
+  docs?: DocsBucket
+}
+
+/** The subset of the R2 bucket API we use (`R2Bucket` fits; tests use an in-memory fake). */
+export type DocsBucket = {
+  put(key: string, value: Uint8Array | ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>
+  delete(key: string): Promise<void>
 }
 
 /** Owner of data created before accounts existed (see scripts/claim-local.ts); also the default in scripts and tests. */

@@ -51,6 +51,12 @@ export function describeEvent(e: OfferEvent): string {
       return `Sent on ${e.data.date}`
     case "sent_cleared":
       return "Sent date cleared"
+    case "letter_added":
+      return `Cover letter added: ${e.data.filename}`
+    case "letter_replaced":
+      return `Cover letter replaced: ${e.data.filename}`
+    case "letter_removed":
+      return `Cover letter removed: ${e.data.filename}`
     case "fields":
       return `Fields changed: ${e.data.fields.join(", ")}`
     case "legacy":

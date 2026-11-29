@@ -4,5 +4,13 @@
   "unknown_status": "Statut inconnu : {{status}}",
   "note_empty": "La note est vide.",
   "salary_invalid": "Le salaire doit être un nombre.",
-  "invalid_field": "Valeur invalide pour {{field}}."
+  "invalid_field": "Valeur invalide pour {{field}}.",
+  "document_not_found": "Aucune lettre de présentation pour l'offre {{id}}.",
+  "document_empty": "Le fichier est vide.",
+  "document_too_large": "Le fichier est trop volumineux (maximum {{max}} Mo).",
+  "document_type_unsupported": "Type de fichier non pris en charge. Formats acceptés : PDF, ODT, DOCX.",
+  "document_invalid": "Le contenu du fichier ne correspond pas à son extension ({{format}}).",
+  "storage_unavailable": "Le stockage des documents n'est pas disponible.",
+  "signed_url_invalid": "Ce lien n'est pas valide.",
+  "signed_url_expired": "Ce lien a expiré."
 }

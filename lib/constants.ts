@@ -92,6 +92,10 @@ export type EventPayload =
   | { kind: "blocker_lifted"; data: Record<string, never> }
   | { kind: "sent_set"; data: { date: string } }
   | { kind: "sent_cleared"; data: Record<string, never> }
+  /** Cover letter stored, replaced by another file, or removed. */
+  | { kind: "letter_added"; data: { filename: string } }
+  | { kind: "letter_replaced"; data: { filename: string } }
+  | { kind: "letter_removed"; data: { filename: string } }
   /** Other fields edited; `fields` are column names (employer, notes, ...). */
   | { kind: "fields"; data: { fields: string[] } }
   /** Event written before structured events existed: rendered text kept as is. */
@@ -109,3 +113,14 @@ export type OfferEvent = {
 } & EventPayload
 
 export type Actor = "human" | "ai"
+
+/** A document stored for an offer (metadata only; the content is in R2). */
+export type OfferDocument = {
+  id: number
+  offer_id: number
+  kind: "cover_letter"
+  filename: string
+  content_type: string
+  size: number
+  uploaded_at: string
+}

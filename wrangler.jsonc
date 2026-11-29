@@ -17,6 +17,13 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "DOCS",
+      // Cover letters. Only local emulation is used for now: the real bucket
+      // must be created (and R2 enabled on the account) before any deploy.
+      "bucket_name": "suzaire-docs"
+    }
   ]
-  // Step 7 (documents): add the R2 bucket binding "DOCS" here.
 }

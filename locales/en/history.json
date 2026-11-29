@@ -9,5 +9,8 @@
   "blocker_lifted": "Blocker lifted",
   "sent_set": "Sent on {{date}}",
   "sent_cleared": "Sent date cleared",
-  "fields": "Fields changed: {{fields}}"
+  "fields": "Fields changed: {{fields}}",
+  "letter_added": "Cover letter added: {{filename}}",
+  "letter_replaced": "Cover letter replaced: {{filename}}",
+  "letter_removed": "Cover letter removed: {{filename}}"
 }

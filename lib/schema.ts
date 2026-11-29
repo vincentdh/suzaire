@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 
 import type { EventData, EventKind } from "./constants.ts"
 
@@ -47,4 +47,30 @@ export const offerEvents = sqliteTable(
     actor: text("actor", { enum: ["human", "ai"] }),
   },
   (t) => [index("offer_events_offer").on(t.offer_id)]
+)
+
+/**
+ * Documents attached to an offer (metadata; the content is in R2 under `r2_key`).
+ * One document per (offer, kind): a new cover letter replaces the old one.
+ */
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** Owner. Every query filters on it. */
+    user_id: text("user_id").notNull(),
+    offer_id: integer("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["cover_letter"] }).notNull(),
+    /** Display name, sanitized; never used to build the R2 key. */
+    filename: text("filename").notNull(),
+    /** From our own table of formats, never from the client. */
+    content_type: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    /** Generated server side: `{userId}/{offerId}/{kind}/{uuid}`. */
+    r2_key: text("r2_key").notNull(),
+    uploaded_at: text("uploaded_at").notNull(),
+  },
+  (t) => [uniqueIndex("documents_offer_kind").on(t.offer_id, t.kind), index("documents_user").on(t.user_id)]
 )

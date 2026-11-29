@@ -7,6 +7,14 @@ export const ERROR_MESSAGES = {
   note_empty: "The note is empty.",
   salary_invalid: "The salary must be a number.",
   invalid_field: "Invalid value for {field}.",
+  document_not_found: "No cover letter for offer {id}.",
+  document_empty: "The file is empty.",
+  document_too_large: "The file is too large (maximum {max} MB).",
+  document_type_unsupported: "Unsupported file type. Accepted formats: PDF, ODT, DOCX.",
+  document_invalid: "The content of the file does not match its extension ({format}).",
+  storage_unavailable: "Document storage is not available.",
+  signed_url_invalid: "This link is not valid.",
+  signed_url_expired: "This link has expired.",
 } as const
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES

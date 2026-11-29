@@ -9,5 +9,8 @@
   "blocker_lifted": "Blocage levé",
   "sent_set": "Envoyée le {{date}}",
   "sent_cleared": "Date d'envoi effacée",
-  "fields": "Champs modifiés : {{fields}}"
+  "fields": "Champs modifiés : {{fields}}",
+  "letter_added": "Lettre de présentation ajoutée : {{filename}}",
+  "letter_replaced": "Lettre de présentation remplacée : {{filename}}",
+  "letter_removed": "Lettre de présentation retirée : {{filename}}"
 }
