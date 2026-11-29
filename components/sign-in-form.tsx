@@ -1,0 +1,104 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client.ts"
+
+/** Email and password sign-in, sign-up when allowed, GitHub when configured. */
+export function SignInForm({
+  signUpAllowed,
+  github,
+}: {
+  signUpAllowed: boolean
+  github: boolean
+}) {
+  const router = useRouter()
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in")
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(form: FormData) {
+    setError(null)
+    setBusy(true)
+    const email = String(form.get("email") ?? "")
+    const password = String(form.get("password") ?? "")
+    const result =
+      mode === "sign-up"
+        ? await authClient.signUp.email({
+            email,
+            password,
+            name: String(form.get("name") ?? "") || email,
+          })
+        : await authClient.signIn.email({ email, password })
+    setBusy(false)
+    if (result.error) {
+      setError(result.error.message ?? "Something went wrong.")
+      return
+    }
+    router.replace("/")
+    router.refresh()
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form action={submit} className="flex flex-col gap-3">
+        {mode === "sign-up" && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" name="name" autoComplete="name" required />
+          </div>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" name="email" type="email" autoComplete="email" required />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+            minLength={mode === "sign-up" ? 10 : undefined}
+            required
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy}>
+          {mode === "sign-up" ? "Create account" : "Sign in"}
+        </Button>
+      </form>
+
+      {github && (
+        <Button
+          variant="outline"
+          type="button"
+          onClick={() => authClient.signIn.social({ provider: "github", callbackURL: "/" })}
+        >
+          Continue with GitHub
+        </Button>
+      )}
+
+      {signUpAllowed && (
+        <Button
+          variant="link"
+          type="button"
+          onClick={() => {
+            setError(null)
+            setMode(mode === "sign-in" ? "sign-up" : "sign-in")
+          }}
+        >
+          {mode === "sign-in" ? "No account yet? Create one" : "Already have an account? Sign in"}
+        </Button>
+      )}
+    </div>
+  )
+}

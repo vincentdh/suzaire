@@ -63,6 +63,8 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 5. Better Auth (web)
 
+Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session check in `getCtx()`, `scripts/claim-local.ts` gives `local` data to an account.
+
 - Tables in D1 through Drizzle; one instance per request (bindings are
   per-request on Workers).
 - Email sign-in plus one social provider to start.
