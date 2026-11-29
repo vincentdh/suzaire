@@ -21,7 +21,7 @@ export function projectRoot(): string {
 export function dbPath(): string {
   if (process.env.SUZAIRE_DB) return process.env.SUZAIRE_DB
   const dir = path.join(projectRoot(), ".wrangler", "state", "v3", "d1", "miniflare-D1DatabaseObject")
-  const file = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".sqlite")) : undefined
+  const file = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite") : undefined
   if (!file) {
     throw new Error("No local D1 database found. Run `bun run db:migrate` first (or set SUZAIRE_DB).")
   }
