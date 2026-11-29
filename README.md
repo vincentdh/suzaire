@@ -199,18 +199,22 @@ Apply the migrations first: the new code expects the new schema.
 
 ### Creating the owner account (sign-up gate)
 
-Sign-up is **closed** on the Worker: `ALLOW_SIGNUP` is not set there, and
-anything other than `true` refuses new accounts, by email and by GitHub
-(`lib/auth.ts`, `disableSignUp`). The sign-in page then hides "Create one".
-To create your own account:
+Sign-up is **closed** by default: `ALLOW_SIGNUP` is not set, and anything other
+than `true` refuses new accounts, by email and by GitHub (`lib/auth.ts`,
+`disableSignUp`). The sign-in page then hides "Create one", and a GitHub
+sign-in without an account comes back with "Account creation is closed".
 
-1. Open sign-up: `bunx wrangler secret put ALLOW_SIGNUP` and type `true`
-   (a secret, not a `vars` entry: it survives the next `deploy`, and
-   changing it redeploys the Worker at once).
+`wrangler secret put` cannot be used on a preview: it refuses to change a
+secret while the latest version is not deployed. Open sign-up for one upload
+instead, as a variable of that version:
+
+1. Open: `bunx wrangler versions upload --preview-alias preview --var
+   BETTER_AUTH_URL:https://preview-suzaire.vincentdh.workers.dev --var
+   ALLOW_SIGNUP:true` (after `bunx opennextjs-cloudflare build`).
 2. Create the account on `https://preview-suzaire.vincentdh.workers.dev/sign-in`
    (email and password, or "Continue with GitHub").
-3. Close it again: `bunx wrangler secret delete ALLOW_SIGNUP`. Check that
-   "No account yet? Create one" is gone from the sign-in page.
+3. Close it: `bun run upload:preview` (it does not set `ALLOW_SIGNUP`). Check
+   that "No account yet? Create one" is gone from the sign-in page.
 
 Until step 3, anyone who finds the URL can create an account.
 
