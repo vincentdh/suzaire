@@ -12,14 +12,12 @@
   // Not secrets. Secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
   // are set on the Worker itself. .dev.vars overrides these locally.
   //
-  // BETTER_AUTH_URL is the ONE place that says which public address this
-  // deployment uses (auth, OAuth and MCP URLs all derive from it). To go live,
-  // change this single line to https://suzaire.egvh.ca, attach that custom
-  // domain to the Worker, and add its GitHub callback (<url>/api/auth/callback/github).
-  //   preview: https://preview.suzaire.egvh.ca   (current)
-  //   live:    https://suzaire.egvh.ca           (not live yet)
+  // BETTER_AUTH_URL is the public address of the DEPLOYED Worker (`deploy`): the live
+  // one, https://suzaire.egvh.ca (not live yet). Preview versions never edit this
+  // file: `bun run upload:preview` overrides it on the command line with
+  // --var BETTER_AUTH_URL:https://preview-suzaire.vincentdh.workers.dev
   "vars": {
-    "BETTER_AUTH_URL": "https://preview.suzaire.egvh.ca"
+    "BETTER_AUTH_URL": "https://suzaire.egvh.ca"
   },
   "d1_databases": [
     {

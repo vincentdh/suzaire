@@ -6,7 +6,7 @@ multi-user product.
 **Progress (2026-11-29): steps 1 to 7 are done and merged on `main`, running
 locally (Workers, D1 and R2 emulation). The production D1 database
 (`suzaire`, migrations applied) and the R2 bucket (`suzaire-docs`) exist on the
-account, the Worker `suzaire` exists (preview served at `https://preview.suzaire.egvh.ca`)
+account, the Worker `suzaire` exists (a preview version is served at `https://preview-suzaire.vincentdh.workers.dev`; nothing is deployed live)
 and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 `docs/plan-multi-agent.md` says how the work was split between agents;
 `docs/contract.md` is the data-layer contract.
@@ -37,11 +37,11 @@ and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 - **Statuses**: fixed for now (not configurable per user).
 - **Language**: all code, identifiers, comments and MCP tool descriptions are
   in English. Every displayed string goes through i18next (spec to come).
-- **Addresses** (temporary, to be replaced before going live: see "Before going
-  live"): preview `https://preview.suzaire.egvh.ca` (current
-  deployment), live `https://suzaire.egvh.ca` (not live yet). One variable
-  decides: `BETTER_AUTH_URL` in `wrangler.jsonc`; going live is a one-line
-  change there, plus the custom domain on the Worker and the GitHub callback.
+- **Addresses**: preview `https://preview-suzaire.vincentdh.workers.dev`, a
+  non-deployed Worker version under the alias `preview`
+  (`bun run upload:preview`, which passes `BETTER_AUTH_URL` on the command
+  line); live `https://suzaire.egvh.ca` (not live yet), the value of
+  `BETTER_AUTH_URL` in `wrangler.jsonc`, used by `deploy`.
 - **Commercial use**: Workers' free plan allows it; revisit costs when needed.
 
 ## Steps
@@ -146,7 +146,7 @@ per application, PDF, ODT or DOCX, 10 MB at most.
 ### 8. Public launch
 
 **Status: code ready for a preview; not deployed.** First deployment is a
-preview at `https://preview.suzaire.egvh.ca`, not a real launch.
+preview version at `https://preview-suzaire.vincentdh.workers.dev`, not a real launch.
 
 Ready (2026-11-29):
 
@@ -205,9 +205,9 @@ Open, before step 8 (public launch):
 
 ## Before going live
 
-- **Replace the single `BETTER_AUTH_URL` line by real environments.** The user
-  does not like switching the live address by editing one line. Use wrangler
-  environments: the top level is the live Worker `suzaire`
+- **Separate preview and live environments.** Preview and live now share one
+  Worker's D1 database, R2 bucket and secrets (a preview writes to live data).
+  Use wrangler environments: the top level is the live Worker `suzaire`
   (`https://suzaire.egvh.ca`), `env.preview` is a separate Worker
   `suzaire-preview` (`https://preview.suzaire.egvh.ca`), each with its own
   `BETTER_AUTH_URL`, D1 database, R2 bucket, secrets (`BETTER_AUTH_SECRET`,
