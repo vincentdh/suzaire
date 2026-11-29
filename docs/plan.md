@@ -31,7 +31,7 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 2. Data layer
 
-**Status: mostly done (wave 0); contract in `docs/contract.md`.** Remaining: isolation tests and the SQLite to D1 migration script (track 1d).
+**Status: done (wave 0 and track 1d): isolation tests (`bun run test`) and `scripts/migrate-to-d1.ts`; contract in `docs/contract.md`.**
 
 - Drizzle schema and versioned migrations (v0-mvp has none: the schema is
   created as is with `CREATE TABLE IF NOT EXISTS`).
