@@ -1,7 +1,24 @@
-# Suzaire: product plan (draft)
+# Suzaire: product plan
 
-Draft roadmap for turning Suzaire from a local,
-single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
+Roadmap for turning Suzaire from a local, single-user MVP into a hosted,
+multi-user product.
+
+**Progress (2026-11-29): steps 1 to 6 are done and merged on `main`, running
+locally (Workers and D1 emulation, no deploy yet). Steps 7 and 8 are not
+started.** The review follow-ups below must be settled before step 8.
+`docs/plan-multi-agent.md` says how the work was split between agents;
+`docs/contract.md` is the data-layer contract.
+
+| Step | Status |
+| ---- | ------ |
+| 1. Cloudflare setup | done |
+| 2. Data layer | done |
+| 3. i18n | done |
+| 4. MCP over HTTP | done |
+| 5. Better Auth (web) | done |
+| 6. MCP OAuth | done locally, claude.ai connector not tested |
+| 7. Documents | not started |
+| 8. Public launch | not started |
 
 ## Decisions
 
@@ -24,14 +41,14 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 1. Cloudflare setup
 
-**Status: done (wave 0).** Verified on a Worker with `wrangler dev` against local D1; no deploy.
+**Status: done.** Verified on a Worker with `wrangler dev` against local D1; no deploy.
 
 - Add OpenNext, `wrangler.jsonc`, bindings `DB` (D1) and `DOCS` (R2).
 - Done when: the current app runs on a Worker against D1 (private).
 
 ### 2. Data layer
 
-**Status: done (wave 0 and track 1d): isolation tests (`bun run test`) and `scripts/migrate-to-d1.ts`; contract in `docs/contract.md`.**
+**Status: done.** Isolation tests (`bun run test`) and `scripts/migrate-to-d1.ts` included; contract in `docs/contract.md`.
 
 - Drizzle schema and versioned migrations (v0-mvp has none: the schema is
   created as is with `CREATE TABLE IF NOT EXISTS`).
@@ -49,23 +66,24 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 3. i18n
 
-**Status: done (track 1a, branch `claude/track-1a-i18n-f3d05a`).** `en`/`fr`, `lang` cookie then `Accept-Language`, no URL prefix; `bun run i18n:check` checks keys.
+**Status: done.** `en` and `fr`, `lang` cookie then `Accept-Language`, no URL prefix; `bun run i18n:check` checks that both languages have the same keys.
 
-- i18next, per the upcoming spec.
+- i18next (spec decided: `en` and `fr`, `en` fallback, cookie then `Accept-Language`, per-request server instance, namespaces `common`, `offers`, `statuses`, `errors`, `history`).
 - Extract every UI string; dates and amounts formatted with `Intl` using the
   active locale.
 
 ### 4. MCP over HTTP
 
+**Status: done.** `/mcp` route tested over HTTP, stdio server removed, `.mcp.json` points to `http://localhost:3000/mcp`.
+
 - `registerTools(server, ctx)`: a single definition of the tools.
 - Streamable HTTP route in the app; open on localhost only until step 6.
 - Tool descriptions in English.
 - Then remove the stdio server and point the workspace `.mcp.json` to the HTTP URL.
-- Status: done on branch track-1b (HTTP route tested with curl, OpenNext build OK, stdio server removed, `.mcp.json` points to `http://localhost:3000/mcp`).
 
 ### 5. Better Auth (web)
 
-Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session check in `getCtx()`, `scripts/claim-local.ts` gives `local` data to an account.
+**Status: done.** Email and password plus optional GitHub, `proxy.ts` and a session check in `getCtx()`; `scripts/claim-local.ts` gives the `local` user's data to an account. GitHub sign-in not tested against real GitHub.
 
 - Tables in D1 through Drizzle; one instance per request (bindings are
   per-request on Workers).
@@ -74,13 +92,8 @@ Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session 
 
 ### 6. MCP OAuth
 
-- Better Auth as the authorization server (dynamic client registration,
-  PKCE); check the current plugin when we get there.
-- `/.well-known/oauth-protected-resource`; `401` with `WWW-Authenticate` on
-  `/mcp`.
-- Done when: claude.ai connects to the remote MCP as a connector.
-- **Status (2026-11-29, branch `claude/wave-2-mcp-oauth-bfe422`)**: done
-  locally, claude.ai not tested (needs a public URL, step 8 deployment).
+**Status: done locally; the claude.ai connector is not tested** (needs a public
+URL, so it waits for the deployment in step 8).
   `@better-auth/mcp` (`mcp()`, built on `@better-auth/oauth-provider`; the old
   `mcp`/`oidcProvider` plugins of `better-auth` are gone) with the `jwt`
   plugin: open dynamic client registration, code + PKCE (S256), consent page,
@@ -90,6 +103,12 @@ Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session 
   checked by hand on `next dev` and on the built Worker (`wrangler dev`).
   Open for step 8: client registration is open to anyone (consent is the
   guard; consider CIMD or pruning unused clients), rate limiting in memory.
+
+- Better Auth as the authorization server (dynamic client registration,
+  PKCE); check the current plugin when we get there.
+- `/.well-known/oauth-protected-resource`; `401` with `WWW-Authenticate` on
+  `/mcp`.
+- Done when: claude.ai connects to the remote MCP as a connector.
 
 ### 7. Documents (later)
 
@@ -105,7 +124,7 @@ Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session 
 
 ## Review follow-ups (final review of waves 0 to 2)
 
-Fixed: offer field validation (`http(s)` urls, `YYYY-MM-DD` dates, enums, length), LIKE escaping, stale docs.
+Fixed (2026-11-29): offer field validation (`http(s)` urls, `YYYY-MM-DD` dates, enums, length), LIKE escaping, stale docs.
 Open, before step 8 (public launch):
 
 - MCP tokens carry no offer-specific scope: any valid token has full access to
@@ -121,5 +140,4 @@ Open, before step 8 (public launch):
 
 ## Open questions
 
-- i18next spec (pending).
 - Documents: store or generate (before step 7).

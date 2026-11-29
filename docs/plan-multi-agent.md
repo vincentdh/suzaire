@@ -1,4 +1,8 @@
-# Suzaire: product plan, organized for parallel agents (draft)
+# Suzaire: product plan, organized for parallel agents
+
+**Progress (2026-11-29): waves 0, 1 and 2 are done and merged on `main`, and the
+final review has been done.** `plan.md` holds the per-step status and the open
+review follow-ups. Steps 7 and 8 were not part of these waves.
 
 Same roadmap as `plan.md` (local single-user MVP to hosted multi-user
 product), reorganized so that independent work can run in parallel agents,
