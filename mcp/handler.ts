@@ -6,7 +6,7 @@ import { decodeProtectedHeader, type JWTPayload } from "jose"
 
 import { issuerUrl, mcpResourceUrl, OFFERS_SCOPE, publicOrigin, type Auth } from "../lib/auth-config.ts"
 import { user } from "../lib/auth-schema.ts"
-import { canonicalTimeZone, DEFAULT_TIME_ZONE, type Ctx, type Db } from "../lib/context.ts"
+import { canonicalTimeZone, DEFAULT_TIME_ZONE, type Ctx, type Db, type DocsBucket } from "../lib/context.ts"
 import { registerTools } from "./tools.ts"
 
 // The MCP endpoint (Streamable HTTP, stateless), as an OAuth 2.1 protected
@@ -78,6 +78,10 @@ export type McpHandlerDeps = {
   db: Db
   /** `BETTER_AUTH_URL`: the public origin, never the request's Host header. */
   baseURL: string | undefined
+  /** R2 bucket for documents (`env.DOCS`). */
+  docs?: DocsBucket
+  /** `BETTER_AUTH_SECRET`: derives the key of the signed document URLs. */
+  secret?: string
   /** Overrides the user's time zone (tests). */
   timeZone?: string
 }
@@ -106,9 +110,10 @@ export async function handleMcpRequest(request: Request, deps: McpHandlerDeps): 
         userId: tokenUser.id,
         actor: "ai",
         timeZone: deps.timeZone ?? tokenUser.timeZone,
+        docs: deps.docs,
       }
       const server = new McpServer({ name: "suzaire", version: "0.1.0" })
-      registerTools(server, ctx)
+      registerTools(server, ctx, { signing: { secret: deps.secret, baseURL: deps.baseURL } })
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

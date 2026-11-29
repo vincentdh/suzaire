@@ -17,6 +17,8 @@ async function handle(request: Request): Promise<Response> {
     auth: makeAuth(env),
     db: drizzle(env.DB, { schema }),
     baseURL: env.BETTER_AUTH_URL,
+    docs: env.DOCS,
+    secret: env.BETTER_AUTH_SECRET,
   })
 }
 
