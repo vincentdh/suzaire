@@ -6,6 +6,7 @@ export const ERROR_MESSAGES = {
   unknown_status: "Unknown status: {status}",
   note_empty: "The note is empty.",
   salary_invalid: "The salary must be a number.",
+  invalid_field: "Invalid value for {field}.",
 } as const
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES

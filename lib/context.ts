@@ -20,6 +20,6 @@ export type Ctx = {
   timeZone: string
 }
 
-/** The single user until Better Auth (step 5) replaces it with real accounts. */
+/** Owner of data created before accounts existed (see scripts/claim-local.ts); also the default in scripts and tests. */
 export const DEFAULT_USER_ID = "local"
 export const DEFAULT_TIME_ZONE = "America/Toronto"

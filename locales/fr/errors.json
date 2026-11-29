@@ -3,5 +3,6 @@
   "employer_required": "L'employeur est obligatoire.",
   "unknown_status": "Statut inconnu : {{status}}",
   "note_empty": "La note est vide.",
-  "salary_invalid": "Le salaire doit être un nombre."
+  "salary_invalid": "Le salaire doit être un nombre.",
+  "invalid_field": "Valeur invalide pour {{field}}."
 }

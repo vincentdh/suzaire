@@ -121,14 +121,15 @@ export async function listOffers(ctx: Ctx, filters: ListFilters = {}): Promise<O
     // "#12" finds offer 12 only.
     where.push(eq(offers.id, Number(idMatch[1])))
   } else if (filters.q?.trim()) {
-    const like = `%${filters.q.trim().toLowerCase()}%`
+    const escaped = filters.q.trim().toLowerCase().replace(/[\\%_]/g, "\\$&")
+    const like = `%${escaped}%`
     where.push(
       or(
-        sql`lower(${offers.employer}) LIKE ${like}`,
-        sql`lower(${offers.title}) LIKE ${like}`,
-        sql`lower(${offers.notes}) LIKE ${like}`,
-        sql`lower(coalesce(${offers.location}, '')) LIKE ${like}`,
-        sql`lower(coalesce(${offers.blocker}, '')) LIKE ${like}`
+        sql`lower(${offers.employer}) LIKE ${like} ESCAPE '\\'`,
+        sql`lower(${offers.title}) LIKE ${like} ESCAPE '\\'`,
+        sql`lower(${offers.notes}) LIKE ${like} ESCAPE '\\'`,
+        sql`lower(coalesce(${offers.location}, '')) LIKE ${like} ESCAPE '\\'`,
+        sql`lower(coalesce(${offers.blocker}, '')) LIKE ${like} ESCAPE '\\'`
       )
     )
   }
@@ -207,12 +208,40 @@ async function addEvents(ctx: Ctx, offerId: number, events: EventPayload[], at =
     .values(events.map((e) => ({ offer_id: offerId, at, kind: e.kind, data: e.data, actor: ctx.actor })))
 }
 
+const MAX_LENGTH = 10_000
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === "http:" || url.protocol === "https:"
+  } catch {
+    return false
+  }
+}
+
 function validate(data: OfferPatch) {
   if (data.status !== undefined && !isStatus(data.status)) {
     throw new OfferError("unknown_status", { status: String(data.status) })
   }
   if (data.employer !== undefined && !String(data.employer).trim()) {
     throw new OfferError("employer_required")
+  }
+  const invalid = (field: string) => new OfferError("invalid_field", { field })
+  if (data.language != null && data.language !== ("" as never) && !LANGUAGES.some((l) => l.code === data.language)) {
+    throw invalid("language")
+  }
+  if (data.work_mode != null && data.work_mode !== ("" as never) && !WORK_MODES.some((m) => m.code === data.work_mode)) {
+    throw invalid("work_mode")
+  }
+  for (const field of ["seen_at", "sent_at"] as const) {
+    const value = clean(data[field])
+    if (value !== null && !DATE.test(String(value))) throw invalid(field)
+  }
+  const url = clean(data.url)
+  if (url !== null && !isHttpUrl(String(url))) throw invalid("url")
+  for (const [field, value] of Object.entries(data)) {
+    if (typeof value === "string" && value.length > MAX_LENGTH) throw invalid(field)
   }
 }
 

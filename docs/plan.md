@@ -103,6 +103,22 @@ Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session 
 
 - Public deployment, privacy policy and account deletion (Québec Law 25).
 
+## Review follow-ups (final review of waves 0 to 2)
+
+Fixed: offer field validation (`http(s)` urls, `YYYY-MM-DD` dates, enums, length), LIKE escaping, stale docs.
+Open, before step 8 (public launch):
+
+- MCP tokens carry no offer-specific scope: any valid token has full access to
+  the user's offers. Add a custom scope required by `/mcp` and shown at consent.
+- Open dynamic client registration: restrict it, prune unused clients, and use
+  a rate limit store shared across Workers (D1 or KV) instead of memory.
+- Writes are not atomic (offer, then its events): use D1 `batch()`.
+- `scripts/migrate-to-d1.ts` assumes a single-user target (counts every user's
+  offers, explicit ids can collide).
+- Per-user time zone (today `DEFAULT_TIME_ZONE` for everyone).
+- Not verified: claude.ai connector, GitHub sign-in inside the OAuth flow,
+  deployed Worker behaviour (cookies `Secure`, rate limiting).
+
 ## Open questions
 
 - i18next spec (pending).

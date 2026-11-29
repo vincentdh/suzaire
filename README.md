@@ -112,8 +112,9 @@ OAuth endpoints, all derived from `BETTER_AUTH_URL`:
 
 | Variable              | Default               | Purpose                                                                          |
 | --------------------- | --------------------- | -------------------------------------------------------------------------------- |
-| `SUZAIRE_DB`          | `data/suzaire.db`     | SQLite database file                                                             |
-| `SUZAIRE_ROOT`        | the current directory | Project root for the database path                                              |
+| `SUZAIRE_DB`          | local D1 file         | SQLite file used by scripts and tests (default: the D1 file in `.wrangler/state`) |
+| `SUZAIRE_ROOT`        | the current directory | Project root for that path                                                       |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOW_SIGNUP` | see `.dev.vars.example` | Authentication, in `.dev.vars` (not `.env`) |
 | `ALLOWED_DEV_ORIGINS` | none                  | Extra hosts allowed to open the dev server (comma-separated, e.g. a LAN address) |
 
 Put them in `.env` (see `.env.example`); it is not versioned.
@@ -128,6 +129,9 @@ Put them in `.env` (see `.env.example`); it is not versioned.
 | `bun run typecheck` | Type-check with `tsc`       |
 | `bun run lint`      | Lint with ESLint            |
 | `bun run format`    | Format with Prettier        |
+| `bun run test`      | Run the tests               |
+| `bun run db:generate` / `db:migrate` | Create / apply Drizzle migrations (local D1) |
+| `bun run i18n:check` | Check that `en` and `fr` have the same keys |
 
 ## For AI agents
 

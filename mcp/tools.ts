@@ -5,7 +5,7 @@ import type { Ctx } from "../lib/context.ts"
 import * as offers from "../lib/offers.ts"
 
 // The single definition of the MCP tools, shared by the HTTP route (app/mcp/route.ts)
-// and the stdio server (mcp/server.ts). Relative imports with .ts, erasable TS only.
+// (authenticated by OAuth). Relative imports with .ts, erasable TS only.
 
 const { STATUS_CODES, STATUSES } = offers
 

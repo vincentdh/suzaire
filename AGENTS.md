@@ -13,7 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Suzaire stands for *Simple Ultra-Zen Application & Interview Record Explorer*
 (French: *Suivi Ultra-Zen des Annonces, Inscriptions et Recherches d'Emploi*).
 The MCP server key is `suzaire`, the variables are `SUZAIRE_*` and the database
-is `data/suzaire.db`. 
+is the local Cloudflare D1 emulation in `.wrangler/state` (`SUZAIRE_DB` overrides the file for scripts). 
 
 An app to track job offers and applications: offers spotted, evaluated,
 kept, rejected, applications sent, and what came of them. It is a human-AI

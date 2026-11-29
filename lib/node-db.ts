@@ -8,7 +8,7 @@ import type { Actor } from "./constants.ts"
 import { DEFAULT_TIME_ZONE, DEFAULT_USER_ID, type Ctx } from "./context.ts"
 import * as schema from "./schema.ts"
 
-// Node-only (scripts and the stdio MCP server, until the HTTP route replaces it).
+// Node-only (scripts and tests).
 // Never import from code that runs on a Worker. Erasable TS only, relative imports with .ts.
 // Opens the local D1 database that `wrangler` / `next dev` persist under .wrangler/state.
 
