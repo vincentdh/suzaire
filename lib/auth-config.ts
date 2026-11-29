@@ -30,6 +30,9 @@ export type AuthSettings = {
   extraPlugins?: BetterAuthPlugin[]
 }
 
+/** Seconds a session counts as fresh: deleting the account without a password needs one this recent. */
+export const SESSION_FRESH_AGE = 300
+
 /** Better Auth's routes are mounted here; it is also the OAuth issuer path. */
 export const AUTH_BASE_PATH = "/api/auth"
 /** Path of the MCP endpoint (the OAuth protected resource). */
@@ -99,7 +102,7 @@ export function createAuth(settings: AuthSettings) {
     },
     // A session older than this must sign in again to delete the account (when
     // no password is sent): the fresh-session check for GitHub-only accounts.
-    session: { freshAge: 300 },
+    session: { freshAge: SESSION_FRESH_AGE },
     user: {
       // Account deletion (Law 25). Password accounts send their password;
       // others need a session created in the last `freshAge` seconds. Our

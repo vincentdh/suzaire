@@ -71,5 +71,26 @@
     "allow": "Autoriser",
     "deny": "Refuser",
     "invalid": "Cette demande d'autorisation est invalide ou expirée. Recommencez la connexion depuis votre application."
+  },
+  "privacyLink": "Politique de confidentialité",
+  "account": {
+    "title": "Mon compte",
+    "signedInAs": "Connecté en tant que {{name}} ({{email}}).",
+    "deleted": "Le compte a été supprimé.",
+    "delete": {
+      "heading": "Supprimer mon compte",
+      "intro": "Efface définitivement votre compte et tout ce qu’il contient : offres, candidatures, historique, notes, lettres de présentation, sessions et les accès accordés aux agents IA. C’est irréversible et il n’y a pas encore d’exportation.",
+      "button": "Supprimer mon compte",
+      "title": "Supprimer votre compte définitivement?",
+      "warning": "Tout sera effacé d’un coup, sans possibilité de récupération.",
+      "typeEmail": "Pour confirmer, tapez votre adresse courriel ({{email}})",
+      "password": "Votre mot de passe",
+      "confirm": "Supprimer définitivement",
+      "deleting": "Suppression…",
+      "wrongPassword": "Mot de passe incorrect.",
+      "failed": "Le compte n’a pas pu être supprimé. Rien n’a été effacé; réessayez.",
+      "reauth": "Par sécurité, reconnectez-vous (il y a moins de 5 minutes) avant de supprimer votre compte, puis revenez à cette page.",
+      "reauthGithub": "Se reconnecter avec GitHub"
+    }
   }
 }
