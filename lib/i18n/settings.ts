@@ -7,21 +7,23 @@ import enOffers from "../../locales/en/offers.json"
 import enStatuses from "../../locales/en/statuses.json"
 import enErrors from "../../locales/en/errors.json"
 import enHistory from "../../locales/en/history.json"
+import enPrivacy from "../../locales/en/privacy.json"
 import frCommon from "../../locales/fr/common.json"
 import frOffers from "../../locales/fr/offers.json"
 import frStatuses from "../../locales/fr/statuses.json"
 import frErrors from "../../locales/fr/errors.json"
 import frHistory from "../../locales/fr/history.json"
+import frPrivacy from "../../locales/fr/privacy.json"
 
 export const LOCALES = ["en", "fr"] as const
 export type Locale = (typeof LOCALES)[number]
 export const FALLBACK_LOCALE: Locale = "en"
 export const LOCALE_COOKIE = "lang"
-export const NAMESPACES = ["common", "offers", "statuses", "errors", "history"] as const
+export const NAMESPACES = ["common", "offers", "statuses", "errors", "history", "privacy"] as const
 
 export const RESOURCES: Resource = {
-  en: { common: enCommon, offers: enOffers, statuses: enStatuses, errors: enErrors, history: enHistory },
-  fr: { common: frCommon, offers: frOffers, statuses: frStatuses, errors: frErrors, history: frHistory },
+  en: { common: enCommon, offers: enOffers, statuses: enStatuses, errors: enErrors, history: enHistory, privacy: enPrivacy },
+  fr: { common: frCommon, offers: frOffers, statuses: frStatuses, errors: frErrors, history: frHistory, privacy: frPrivacy },
 }
 
 export function isLocale(value: unknown): value is Locale {

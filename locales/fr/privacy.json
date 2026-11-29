@@ -1,0 +1,93 @@
+{
+  "title": "Politique de confidentialité",
+  "draft": "Version provisoire. Les éléments entre crochets restent à compléter; cette page n’est pas définitive et ne constitue pas un avis juridique.",
+  "updated": "Dernière mise à jour : {{date}}",
+  "back": "Retour à Suzaire",
+  "sections": [
+    {
+      "title": "Qui est responsable",
+      "paragraphs": [
+        "Suzaire est un outil de suivi d’offres d’emploi et de candidatures exploité par [À COMPLÉTER : nom de l’exploitant, personne ou entreprise].",
+        "Personne responsable de la protection des renseignements personnels : [À COMPLÉTER : nom et titre de la personne responsable de la protection des renseignements personnels]. Pour la joindre : [À COMPLÉTER : adresse courriel de contact]."
+      ]
+    },
+    {
+      "title": "Ce que nous recueillons",
+      "paragraphs": [
+        "Seulement ce dont l’application a besoin pour fonctionner, surtout ce que vous y entrez vous-même :"
+      ],
+      "items": [
+        "Compte : votre adresse courriel, votre nom et votre fuseau horaire (pris dans votre navigateur à l’inscription). Pour un compte par courriel, une empreinte (hachage) de votre mot de passe, jamais le mot de passe lui-même.",
+        "Connexion avec GitHub, si vous l’utilisez : l’identifiant, le nom, l’adresse courriel et la photo de votre compte GitHub, ainsi que le jeton d’accès que GitHub renvoie (portées read:user et user:email). Nous ne lisons pas vos dépôts.",
+        "Votre recherche d’emploi : les offres et candidatures que vous ou vos agents IA entrez (employeur, titre, lien, lieu, salaire, statut, dates, notes, blocage, dossier), avec l’historique de chaque changement.",
+        "Les lettres de présentation que vous téléversez (PDF, ODT ou DOCX, 10 Mo au plus).",
+        "Sessions : pour chaque session ouverte, ses heures de création et d’expiration, l’adresse IP et l’agent utilisateur du navigateur.",
+        "Accès des agents IA (MCP) : les applications que vous autorisez (leur nom et leur adresse de redirection), votre consentement et les jetons qui leur sont remis.",
+        "Sécurité : des compteurs de requêtes par adresse IP et par chemin, pour limiter les abus.",
+        "Journaux techniques de l’hébergeur (requêtes, erreurs) : [À COMPLÉTER : ce que conservent les journaux de Cloudflare Workers et pendant combien de temps]."
+      ]
+    },
+    {
+      "title": "Pourquoi",
+      "paragraphs": [
+        "Pour fournir le service demandé : conserver votre recherche d’emploi, vous permettre, à vous et aux agents IA que vous autorisez, de la consulter et de la mettre à jour, et protéger votre compte. Nous ne vendons pas vos renseignements, ne les utilisons pas à des fins publicitaires et ne faisons pas de profilage. Il n’y a aucun outil de mesure d’audience ni traceur publicitaire."
+      ]
+    },
+    {
+      "title": "Témoins et stockage local",
+      "items": [
+        "Un témoin de session (better-auth.session_token), nécessaire pour rester connecté.",
+        "Des témoins de courte durée pendant une connexion avec GitHub ou l’autorisation d’un agent IA, pour terminer l’opération de façon sécuritaire.",
+        "Un témoin lang qui retient votre langue, si vous en choisissez une.",
+        "Votre choix de thème (clair, sombre) est gardé dans le stockage local de votre navigateur et ne nous est jamais transmis."
+      ]
+    },
+    {
+      "title": "Où vos renseignements sont traités",
+      "paragraphs": [
+        "Suzaire est hébergé chez Cloudflare : l’application sur Cloudflare Workers, la base de données sur Cloudflare D1 et les lettres de présentation sur Cloudflare R2. Cloudflare peut traiter les données à l’extérieur du Québec et du Canada. [À COMPLÉTER : lieu des données (région de la base D1 et du compartiment R2), engagements de Cloudflare et évaluation faite avant de communiquer des renseignements à l’extérieur du Québec].",
+        "GitHub (GitHub, Inc., États-Unis) traite votre connexion quand vous choisissez « Continuer avec GitHub »."
+      ]
+    },
+    {
+      "title": "Agents IA (MCP)",
+      "paragraphs": [
+        "Vous pouvez connecter des agents IA (par exemple Claude) au serveur MCP. Un agent n’obtient l’accès qu’après que vous vous êtes connecté et avez cliqué sur « Autoriser » à la page de consentement. Son jeton porte la portée offers : il peut lire, ajouter et modifier vos offres et candidatures, leurs notes et leur historique, et lire, remplacer ou supprimer vos lettres de présentation, comme vous. Il ne voit pas les données des autres utilisateurs et ne peut ni changer votre mot de passe ni supprimer votre compte. Ses changements portent la mention « IA » dans l’historique.",
+        "Un jeton d’accès dure une heure; un jeton d’actualisation permet à l’agent de rester connecté jusqu’à 30 jours sans utilisation. Supprimer votre compte les révoque tous. [À COMPLÉTER : moyen de révoquer un agent sans supprimer le compte, s’il est ajouté].",
+        "Ce qu’un agent lit est ensuite traité par son fournisseur (par exemple Anthropic pour Claude), selon les conditions de ce fournisseur, que vous acceptez séparément."
+      ]
+    },
+    {
+      "title": "Durée de conservation",
+      "paragraphs": [
+        "Vos renseignements sont conservés tant que votre compte existe. Les sessions expirent après 7 jours sans utilisation. Supprimer votre compte efface tout d’un coup (voir plus bas). Compteurs de sécurité et journaux techniques : [À COMPLÉTER : durée de conservation]. Sauvegardes : [À COMPLÉTER : si Cloudflare garde des sauvegardes de la base de données (D1 Time Travel) et pendant combien de temps]."
+      ]
+    },
+    {
+      "title": "Vos droits",
+      "paragraphs": [
+        "Vous pouvez en tout temps :"
+      ],
+      "items": [
+        "Consulter vos renseignements : tout est affiché dans l’application (offres, candidatures, historique, lettres de présentation).",
+        "Les rectifier : modifiez n’importe quelle offre ou candidature dans l’application.",
+        "Les supprimer : « Mon compte » (icône dans l’en-tête), puis « Supprimer mon compte ». Cela efface définitivement votre compte et tout ce qu’il contient : offres, historique, lettres de présentation, sessions et accès des agents IA.",
+        "En obtenir une copie : il n’y a pas encore de fonction d’exportation. [À COMPLÉTER : comment demander une copie dans un format structuré et couramment utilisé en attendant une exportation].",
+        "Retirer votre consentement : cessez d’utiliser le service et supprimez votre compte.",
+        "Poser une question ou porter plainte : écrivez à [À COMPLÉTER : adresse courriel de contact]. Vous pouvez aussi porter plainte auprès de la Commission d’accès à l’information du Québec."
+      ]
+    },
+    {
+      "title": "Incidents de confidentialité",
+      "paragraphs": [
+        "[À COMPLÉTER : comment un incident est évalué, consigné au registre des incidents et déclaré à la Commission d’accès à l’information et aux personnes concernées lorsqu’il présente un risque de préjudice sérieux, et dans quel délai]."
+      ]
+    },
+    {
+      "title": "Modifications",
+      "paragraphs": [
+        "Nous mettrons cette page à jour quand l’application ou ses traitements changent, et modifierons la date ci-dessus. [À COMPLÉTER : comment les utilisateurs sont avisés des changements importants]."
+      ]
+    }
+  ]
+}

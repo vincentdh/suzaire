@@ -2,9 +2,9 @@ import { getCloudflareContext } from "@opennextjs/cloudflare"
 import { and, eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import { headers } from "next/headers"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 
+import { AppFooter } from "@/components/app-footer"
 import { AppHeader } from "@/components/app-header"
 import { DeleteAccount } from "@/components/delete-account"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -46,11 +46,6 @@ export default async function AccountPage() {
               {t("account.signedInAs", { name: session.user.name, email: session.user.email })}
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-sm">
-            <Link href="/privacy" className="underline underline-offset-4">
-              {t("privacyLink")}
-            </Link>
-          </CardContent>
         </Card>
         <Card>
           <CardHeader>
@@ -67,6 +62,7 @@ export default async function AccountPage() {
           </CardContent>
         </Card>
       </main>
+      <AppFooter />
     </>
   )
 }

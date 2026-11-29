@@ -1,0 +1,93 @@
+{
+  "title": "Privacy policy",
+  "draft": "Draft. The items in brackets are still to be completed; this page is not final and is not legal advice.",
+  "updated": "Last updated: {{date}}",
+  "back": "Back to Suzaire",
+  "sections": [
+    {
+      "title": "Who is responsible",
+      "paragraphs": [
+        "Suzaire is a job offer and application tracker run by [TO COMPLETE: name of the operator, person or business].",
+        "Person in charge of the protection of personal information: [TO COMPLETE: name and title of the person in charge of the protection of personal information]. Contact: [TO COMPLETE: contact email address]."
+      ]
+    },
+    {
+      "title": "What we collect",
+      "paragraphs": [
+        "Only what the app needs to work, mostly what you enter yourself:"
+      ],
+      "items": [
+        "Account: your email address, your name and your time zone (taken from your browser at sign-up). For an email account, a hash of your password (never the password itself).",
+        "GitHub sign-in, if you use it: your GitHub account identifier, name, email address and profile picture, and the access token GitHub returns (scopes read:user and user:email). We do not read your repositories.",
+        "Your job search: the offers and applications you or your AI agents enter (employer, title, link, location, salary, status, dates, notes, blocker, folder), with the history of every change.",
+        "Cover letters you upload (PDF, ODT or DOCX, 10 MB at most).",
+        "Sessions: for each signed-in session, its creation and expiry time, IP address and browser user agent.",
+        "AI agent access (MCP): the applications you authorize (their name and redirect address), your consent and the tokens issued to them.",
+        "Security: counters of requests per IP address and path, to limit abuse (rate limiting).",
+        "Technical logs of the hosting provider (requests, errors): [TO COMPLETE: what Cloudflare Workers Logs keep and for how long]."
+      ]
+    },
+    {
+      "title": "Why",
+      "paragraphs": [
+        "To provide the service you asked for: keep your job search, let you and the AI agents you authorize read and update it, keep your account secure. We do not sell your information, do not use it for advertising and do not profile you. There are no analytics or advertising trackers."
+      ]
+    },
+    {
+      "title": "Cookies and local storage",
+      "items": [
+        "A session cookie (better-auth.session_token), required to keep you signed in.",
+        "Short-lived cookies during a GitHub sign-in or an AI agent authorization, to complete the flow securely.",
+        "A lang cookie that remembers your language, if you choose one.",
+        "Your theme choice (light, dark) is kept in your browser's local storage and never sent to us."
+      ]
+    },
+    {
+      "title": "Where your information is processed",
+      "paragraphs": [
+        "Suzaire runs on Cloudflare: the app on Cloudflare Workers, the database on Cloudflare D1 and the cover letters on Cloudflare R2. Cloudflare may process the data outside Québec and outside Canada. [TO COMPLETE: data location (region of the D1 database and of the R2 bucket), Cloudflare's commitments, and the assessment made before communicating information outside Québec].",
+        "GitHub (GitHub, Inc., United States) processes your sign-in when you choose \"Continue with GitHub\"."
+      ]
+    },
+    {
+      "title": "AI agents (MCP)",
+      "paragraphs": [
+        "You can connect AI agents (for example Claude) through the MCP server. An agent only gets access after you sign in and click \"Allow\" on the consent page. Its token carries the offers scope: it can read, add and change your offers and applications, their notes and history, and read, replace or delete your cover letters, as you could. It cannot see other users' data, change your password or delete your account. Its changes are marked \"AI\" in the history.",
+        "An access token lasts one hour; a refresh token lets the agent stay connected for up to 30 days of inactivity. Deleting your account revokes them all. [TO COMPLETE: a way to revoke one agent without deleting the account, if added].",
+        "What an agent reads is then processed by its provider (for example Anthropic for Claude) under that provider's own terms, which you accept separately."
+      ]
+    },
+    {
+      "title": "How long we keep it",
+      "paragraphs": [
+        "Your information is kept as long as your account exists. Sessions expire after 7 days without use. Deleting your account erases everything at once (see below). Security counters and technical logs: [TO COMPLETE: retention period]. Backups: [TO COMPLETE: whether Cloudflare keeps database backups (D1 Time Travel) and for how long]."
+      ]
+    },
+    {
+      "title": "Your rights",
+      "paragraphs": [
+        "You can at any time:"
+      ],
+      "items": [
+        "Access your information: everything is shown in the app (offers, applications, history, cover letters).",
+        "Correct it: edit any offer or application in the app.",
+        "Delete it: \"My account\" (icon in the header), then \"Delete my account\". It permanently erases your account and everything in it: offers, history, cover letters, sessions and AI agent access.",
+        "Get a copy: there is no export feature yet. [TO COMPLETE: how to request a copy in a structured, commonly used format until an export exists].",
+        "Withdraw your consent: stop using the service and delete your account.",
+        "Ask a question or file a complaint: write to [TO COMPLETE: contact email address]. You can also complain to the Commission d'accès à l'information du Québec."
+      ]
+    },
+    {
+      "title": "Confidentiality incidents",
+      "paragraphs": [
+        "[TO COMPLETE: how an incident is assessed, recorded in the incident register and reported to the Commission d'accès à l'information and to the people concerned when there is a risk of serious injury, and within what time]."
+      ]
+    },
+    {
+      "title": "Changes",
+      "paragraphs": [
+        "We will update this page when the app or its processing changes, and change the date above. [TO COMPLETE: how users are told about significant changes]."
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { connection } from "next/server"
 
+import { AppFooter } from "@/components/app-footer"
 import { AppHeader } from "@/components/app-header"
 import { FilterTabs, type Chip, type FilterTab } from "@/components/filter-tabs"
 import { OfferCard } from "@/components/offer-card"
@@ -183,6 +184,7 @@ export default async function Page({
           )}
         </FilterTabs>
       </main>
+      <AppFooter />
     </>
   )
 }
