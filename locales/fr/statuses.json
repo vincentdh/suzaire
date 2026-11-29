@@ -1,0 +1,13 @@
+{
+  "new": { "label": "Nouvelle", "hint": "Repérée, pas encore lue en détail" },
+  "to_review": { "label": "À examiner", "hint": "Lue en détail, répond aux critères ; c'est à vous de décider" },
+  "to_apply": { "label": "À postuler", "hint": "Vous voulez postuler ; lettre de présentation et CV à préparer" },
+  "ready": { "label": "Prête", "hint": "Lettre de présentation et CV prêts, candidature pas encore envoyée" },
+  "sent": { "label": "Envoyée", "hint": "Candidature envoyée" },
+  "no_response": { "label": "Sans réponse", "hint": "Envoyée ou entamée, aucune réponse" },
+  "interview": { "label": "Entrevue", "hint": "Contact ou entrevue obtenu" },
+  "declined": { "label": "Refusée", "hint": "Refus explicite de l'employeur" },
+  "offer": { "label": "Offre reçue", "hint": "Offre d'emploi reçue" },
+  "rejected_ai": { "label": "Rejetée (IA)", "hint": "Rejetée par un agent IA : ne répond pas aux critères (raison dans les notes)" },
+  "rejected_human": { "label": "Rejetée (humain)", "hint": "Rejetée par vous (raison dans les notes)" }
+}

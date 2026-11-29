@@ -5,10 +5,15 @@ import { redirect } from "next/navigation"
 import { SignInForm } from "@/components/sign-in-form"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { githubConfigured, makeAuth } from "@/lib/auth.ts"
+import { getI18n } from "@/lib/i18n/server.ts"
 
-export const metadata = { title: "Sign in · Suzaire" }
+export async function generateMetadata() {
+  const { t } = await getI18n()
+  return { title: `${t("auth.title")} · Suzaire` }
+}
 
 export default async function SignInPage() {
+  const { t } = await getI18n()
   const { env } = await getCloudflareContext({ async: true })
   const session = await makeAuth(env).api.getSession({ headers: await headers() })
   if (session) redirect("/")
@@ -18,7 +23,7 @@ export default async function SignInPage() {
       <Card className="w-full">
         <CardHeader>
           <CardTitle>Suzaire</CardTitle>
-          <CardDescription>Sign in to track your job offers.</CardDescription>
+          <CardDescription>{t("auth.tagline")}</CardDescription>
         </CardHeader>
         <CardContent>
           <SignInForm

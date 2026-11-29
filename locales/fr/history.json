@@ -1,0 +1,13 @@
+{
+  "ai": "IA",
+  "aiTitle": "Fait par un agent IA (MCP)",
+  "title": "Historique",
+  "created": "Ajoutée avec le statut « {{status}} »",
+  "status": "{{from}} → {{to}}",
+  "reason": "Raison : {{body}}",
+  "blocker_set": "Blocage : {{blocker}}",
+  "blocker_lifted": "Blocage levé",
+  "sent_set": "Envoyée le {{date}}",
+  "sent_cleared": "Date d'envoi effacée",
+  "fields": "Champs modifiés : {{fields}}"
+}

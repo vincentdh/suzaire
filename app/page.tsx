@@ -6,6 +6,7 @@ import { FilterTabs, type Chip, type FilterTab } from "@/components/filter-tabs"
 import { OfferCard } from "@/components/offer-card"
 import { Toolbar } from "@/components/toolbar"
 import { APPLICATION_STATUSES, OFFER_STATUSES } from "@/lib/constants.ts"
+import { getI18n } from "@/lib/i18n/server.ts"
 import { chipColor } from "@/lib/status-colors.ts"
 import { getCtx } from "@/lib/request-context.ts"
 import {
@@ -13,7 +14,6 @@ import {
   listEventsByOffer,
   listOffers,
   statusCounts,
-  statusLabel,
   type ListFilters,
   type StatusCode,
 } from "@/lib/offers.ts"
@@ -64,6 +64,7 @@ export default async function Page({
     status: statuses.length ? statuses : [...GROUPS[tab]],
     blocked: (blockedOnly && tab === "applications") || undefined,
   }
+  const { t } = await getI18n()
   const ctx = await getCtx()
   const offers = await listOffers(ctx, filters)
   const events = await listEventsByOffer(
@@ -105,7 +106,7 @@ export default async function Page({
   const chipsFor = (tabValue: TabValue): Chip[] => [
     {
       key: "all",
-      label: "All",
+      label: t("all"),
       count: sum(GROUPS[tabValue]),
       href: href(tabValue),
       current: tab === tabValue && selected.length === 0,
@@ -114,7 +115,7 @@ export default async function Page({
       const current = tab === tabValue && statuses.includes(code)
       return {
         key: code,
-        label: statusLabel(code),
+        label: t(`statuses:${code}.label`),
         count: counts[code],
         href: toggle(tabValue, code),
         current,
@@ -126,21 +127,21 @@ export default async function Page({
   const tabs: FilterTab[] = [
     {
       value: "offers",
-      label: "Job offers",
+      label: t("tabs.offers"),
       count: sum(OFFER_STATUSES),
       href: href("offers"),
       chips: chipsFor("offers"),
     },
     {
       value: "applications",
-      label: "Applications",
+      label: t("tabs.applications"),
       count: sum(APPLICATION_STATUSES),
       href: href("applications"),
       chips: [
         ...chipsFor("applications"),
         {
           key: "blocked",
-          label: "Blocked",
+          label: t("blocked"),
           count: blockedCount,
           href: toggle("applications", "blocked"),
           current: tab === "applications" && blockedOnly,
@@ -161,7 +162,7 @@ export default async function Page({
         <FilterTabs value={tab} tabs={tabs}>
           {offers.length === 0 ? (
             <p className="py-12 text-center text-muted-foreground">
-              No offer matches.
+              {t("empty")}
             </p>
           ) : (
             <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

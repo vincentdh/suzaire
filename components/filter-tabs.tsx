@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
@@ -37,6 +38,7 @@ export function FilterTabs({
   tabs: FilterTab[]
   children: React.ReactNode
 }) {
+  const { t } = useTranslation()
   const router = useRouter()
   const [pending, startTransition] = React.useTransition()
 
@@ -61,7 +63,7 @@ export function FilterTabs({
           value={tab.value}
           className={cn("flex flex-col gap-4", pending && "opacity-60")}
         >
-          <nav aria-label="Filter by status (multiple choice)" className="flex flex-wrap gap-1">
+          <nav aria-label={t("filter.label")} className="flex flex-wrap gap-1">
             {tab.chips.map((chip) => (
               <Link
                 key={chip.key}

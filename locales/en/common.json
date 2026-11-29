@@ -1,0 +1,56 @@
+{
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "app": {
+    "description": "Track job offers and applications"
+  },
+  "all": "All",
+  "blocked": "Blocked",
+  "save": "Save",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "none": "—",
+  "tabs": {
+    "offers": "Job offers",
+    "applications": "Applications"
+  },
+  "filter": {
+    "label": "Filter by status (multiple choice)"
+  },
+  "search": {
+    "placeholder": "Search (#number, employer, title, notes, location)",
+    "label": "Search"
+  },
+  "sort": {
+    "label": "Sort",
+    "updated": "Recently updated",
+    "seen": "Recently seen",
+    "salary": "Salary",
+    "employer": "Employer (A-Z)"
+  },
+  "empty": "No offer matches.",
+  "addOffer": "Add an offer",
+  "unexpectedError": "Something went wrong.",
+  "auth": {
+    "signOut": "Sign out",
+    "signIn": "Sign in",
+    "tagline": "Sign in to track your job offers.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "createAccount": "Create account",
+    "github": "Continue with GitHub",
+    "noAccount": "No account yet? Create one",
+    "haveAccount": "Already have an account? Sign in",
+    "title": "Sign in"
+  }
+}

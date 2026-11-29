@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { useTranslation } from "react-i18next"
 
 import { saveOfferAction } from "@/app/actions"
 import { OfferHistory } from "@/components/offer-history"
@@ -25,9 +26,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { translateError } from "@/lib/i18n/errors.ts"
 import {
   LANGUAGES,
-  STATUSES,
+  STATUS_CODES,
   WORK_MODES,
   isSent,
   type Offer,
@@ -99,9 +101,6 @@ function ChoiceField({
   )
 }
 
-const toItems = (list: readonly { code: string; label: string }[]): Item[] =>
-  list.map((x) => ({ value: x.code, label: x.label }))
-
 export function OfferDialog({
   offer,
   events = [],
@@ -111,6 +110,9 @@ export function OfferDialog({
   events?: OfferEvent[]
   trigger: React.ReactElement
 }) {
+  const { t } = useTranslation(["offers", "statuses", "common", "errors"])
+  const toItems = (list: readonly { code: string }[], key: (code: string) => string): Item[] =>
+    list.map((x) => ({ value: x.code, label: t(key(x.code)) }))
   const [open, setOpen] = React.useState(false)
   const [pending, startTransition] = React.useTransition()
   const id = offer?.id ?? null
@@ -123,10 +125,16 @@ export function OfferDialog({
     startTransition(async () => {
       const result = await saveOfferAction(id, form)
       if (result.ok) {
-        toast.success(result.message ?? "Saved")
+        toast.success(
+          result.done?.key === "added"
+            ? t("offers:added", { employer: result.done.employer })
+            : result.done?.key === "saved"
+              ? t("offers:savedToast")
+              : t("common:saved")
+        )
         setOpen(false)
       } else {
-        toast.error(result.error)
+        toast.error(translateError(t, result))
       }
     })
   }
@@ -136,73 +144,73 @@ export function OfferDialog({
       <DialogTrigger render={trigger} />
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{offer ? `#${offer.id} · ${offer.employer}` : "New offer"}</DialogTitle>
+          <DialogTitle>{offer ? `#${offer.id} · ${offer.employer}` : t("offers:form.newTitle")}</DialogTitle>
           <DialogDescription>
-            {offer ? offer.title || "Edit the offer" : "Add an offer to the tracker"}
+            {offer ? offer.title || t("offers:form.editDescription") : t("offers:form.newDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <form id={prefix} onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
-          <Field label="Employer" htmlFor={`${prefix}-employer`}>
+          <Field label={t("offers:fields.employer")} htmlFor={`${prefix}-employer`}>
             <Input id={`${prefix}-employer`} name="employer" required defaultValue={offer?.employer} />
           </Field>
-          <Field label="Title" htmlFor={`${prefix}-title`}>
+          <Field label={t("offers:fields.title")} htmlFor={`${prefix}-title`}>
             <Input id={`${prefix}-title`} name="title" defaultValue={offer?.title} />
           </Field>
-          <Field label="Link to the offer" htmlFor={`${prefix}-url`} className="sm:col-span-2">
+          <Field label={t("offers:fields.url")} htmlFor={`${prefix}-url`} className="sm:col-span-2">
             <Input id={`${prefix}-url`} name="url" type="url" defaultValue={offer?.url ?? ""} />
           </Field>
           <ChoiceField
             idPrefix={prefix}
             name="status"
-            label="Status"
-            items={toItems(STATUSES)}
+            label={t("offers:fields.status")}
+            items={toItems(STATUS_CODES.map((code) => ({ code })), (c) => `statuses:${c}.label`)}
             defaultValue={offer?.status ?? "new"}
             allowNone={false}
             onChange={setStatus}
           />
-          <Field label="Blocker" htmlFor={`${prefix}-blocker`}>
+          <Field label={t("offers:fields.blocker")} htmlFor={`${prefix}-blocker`}>
             <Input
               id={`${prefix}-blocker`}
               name="blocker"
-              placeholder="Task that blocks progress (clear it when done)"
+              placeholder={t("offers:form.blockerPlaceholder")}
               defaultValue={offer?.blocker ?? ""}
             />
           </Field>
-          <Field label="Source" htmlFor={`${prefix}-source`}>
+          <Field label={t("offers:fields.source")} htmlFor={`${prefix}-source`}>
             <Input
               id={`${prefix}-source`}
               name="source"
-              placeholder="Indeed, ZipRecruiter…"
+              placeholder={t("offers:form.sourcePlaceholder")}
               defaultValue={offer?.source ?? ""}
             />
           </Field>
           <ChoiceField
             idPrefix={prefix}
             name="work_mode"
-            label="Work mode"
-            items={toItems(WORK_MODES)}
+            label={t("offers:fields.work_mode")}
+            items={toItems(WORK_MODES, (c) => `offers:workModes.${c}`)}
             defaultValue={offer?.work_mode ?? null}
           />
-          <Field label="Location" htmlFor={`${prefix}-location`}>
+          <Field label={t("offers:fields.location")} htmlFor={`${prefix}-location`}>
             <Input id={`${prefix}-location`} name="location" defaultValue={offer?.location ?? ""} />
           </Field>
-          <Field label="Job type" htmlFor={`${prefix}-job_type`}>
+          <Field label={t("offers:fields.job_type")} htmlFor={`${prefix}-job_type`}>
             <Input
               id={`${prefix}-job_type`}
               name="job_type"
-              placeholder="Full time, permanent…"
+              placeholder={t("offers:form.jobTypePlaceholder")}
               defaultValue={offer?.job_type ?? ""}
             />
           </Field>
           <ChoiceField
             idPrefix={prefix}
             name="language"
-            label="Language"
-            items={toItems(LANGUAGES)}
+            label={t("offers:fields.language")}
+            items={toItems(LANGUAGES, (c) => `offers:languages.${c}`)}
             defaultValue={offer?.language ?? null}
           />
-          <Field label="Min. salary ($/year)" htmlFor={`${prefix}-salary_min`}>
+          <Field label={t("offers:form.salaryMin")} htmlFor={`${prefix}-salary_min`}>
             <Input
               id={`${prefix}-salary_min`}
               name="salary_min"
@@ -210,7 +218,7 @@ export function OfferDialog({
               defaultValue={offer?.salary_min ?? ""}
             />
           </Field>
-          <Field label="Max. salary ($/year)" htmlFor={`${prefix}-salary_max`}>
+          <Field label={t("offers:form.salaryMax")} htmlFor={`${prefix}-salary_max`}>
             <Input
               id={`${prefix}-salary_max`}
               name="salary_max"
@@ -218,11 +226,11 @@ export function OfferDialog({
               defaultValue={offer?.salary_max ?? ""}
             />
           </Field>
-          <Field label="Seen on" htmlFor={`${prefix}-seen_at`}>
+          <Field label={t("offers:fields.seen_at")} htmlFor={`${prefix}-seen_at`}>
             <Input id={`${prefix}-seen_at`} name="seen_at" type="date" defaultValue={offer?.seen_at ?? ""} />
           </Field>
           {isSent(status) && (
-            <Field label="Sent on" htmlFor={`${prefix}-sent_at`}>
+            <Field label={t("offers:fields.sent_at")} htmlFor={`${prefix}-sent_at`}>
               <Input
                 id={`${prefix}-sent_at`}
                 name="sent_at"
@@ -231,23 +239,23 @@ export function OfferDialog({
               />
             </Field>
           )}
-          <Field label="Folder" htmlFor={`${prefix}-folder`}>
+          <Field label={t("offers:fields.folder")} htmlFor={`${prefix}-folder`}>
             <Input
               id={`${prefix}-folder`}
               name="folder"
-              placeholder="Folder holding the application files"
+              placeholder={t("offers:form.folderPlaceholder")}
               defaultValue={offer?.folder ?? ""}
             />
           </Field>
-          <Field label="Notes" htmlFor={`${prefix}-notes`} className="sm:col-span-2">
+          <Field label={t("offers:fields.notes")} htmlFor={`${prefix}-notes`} className="sm:col-span-2">
             <Textarea id={`${prefix}-notes`} name="notes" rows={3} defaultValue={offer?.notes ?? ""} />
           </Field>
-          <Field label="Add to the history" htmlFor={`${prefix}-new_note`} className="sm:col-span-2">
+          <Field label={t("offers:form.newNote")} htmlFor={`${prefix}-new_note`} className="sm:col-span-2">
             <Textarea
               id={`${prefix}-new_note`}
               name="new_note"
               rows={2}
-              placeholder="E.g. followed up by email, interview scheduled…"
+              placeholder={t("offers:form.newNotePlaceholder")}
             />
           </Field>
         </form>
@@ -256,7 +264,7 @@ export function OfferDialog({
 
         <DialogFooter>
           <Button type="submit" form={prefix} disabled={pending}>
-            {pending ? "Saving…" : "Save"}
+            {pending ? t("common:saving") : t("common:save")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -80,6 +80,7 @@ this app's folder. This project has its own git repository.
 - `scripts/claim-local.ts`: `node scripts/claim-local.ts <email>` gives the
   offers of the former local user (`user_id = 'local'`) to that account.
   Command line only, so another sign-up cannot claim them.
+- `lib/i18n/`: `settings.ts` (locales, resources, `createI18n(lng)`, Accept-Language negotiation; client-safe), `server.ts` (`getLocale()` from the `lang` cookie then `Accept-Language`, `getI18n()`: a fresh i18next instance per request, no global state), `errors.ts` (`translateError` by code). `components/i18n-provider.tsx` gives client components `useTranslation`; `components/language-switcher.tsx` sets the cookie. `locales/{lng}/{common,offers,statuses,errors,history}.json`; `STATUSES` labels in `lib/constants.ts` stay English for the MCP server only.
 - `scripts/seed.ts`: initial import from `data/seed.json`
   (`node scripts/seed.ts`; refuses to overwrite a non-empty database without
   `--force`).
@@ -200,8 +201,8 @@ running.
 
 ## Guidelines
 
-- UI, MCP descriptions and system-written history in English.
-- Web UI behind Better Auth (`DEFAULT_USER_ID` remains for the stdio MCP server and scripts). Schema changes
+- UI strings go through i18next (`en` and `fr`, `en` fallback): never hard-code displayed text; add the key to both `locales/{en,fr}/*.json` and run `bun run i18n:check`. MCP descriptions stay in English. History events are stored as `kind` + `data` and rendered through `history` keys. Dates and amounts use `Intl` with the active locale. French is Québec French (offre, candidature, courriel).
+- Web UI behind Better Auth (`DEFAULT_USER_ID` remains for the MCP route and scripts). Schema changes
   go through Drizzle migrations.
 - The roadmap is `docs/plan.md` (source of truth, keep it up to date) and
   `docs/plan-multi-agent.md` (how to run it with parallel agents).

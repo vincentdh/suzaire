@@ -1,0 +1,75 @@
+{
+  "untitled": "Title not specified",
+  "statusSr": "Status: {{status}}",
+  "blocked": "Blocked: ",
+  "sentOn": "Sent on",
+  "updated": "Updated",
+  "notes": "Notes",
+  "viewOffer": "View offer",
+  "noLink": "No link to the offer",
+  "edit": "Edit",
+  "toast": {
+    "status": "{{employer}}: {{status}}"
+  },
+  "workModes": {
+    "remote": "Remote",
+    "hybrid": "Hybrid",
+    "onsite": "On site"
+  },
+  "languages": {
+    "fr": "French",
+    "en": "English"
+  },
+  "actions": {
+    "toReview": "To review",
+    "reject": "Reject",
+    "accept": "Accept",
+    "ready": "Ready",
+    "sent": "Sent!",
+    "interview": "Interview",
+    "declined": "Declined",
+    "noResponse": "No response",
+    "offer": "Offer received"
+  },
+  "reason": {
+    "title": "#{{id}} · {{employer}}: {{status}}",
+    "required": "Why? The reason is added to the history.",
+    "optional": "Reason given by the employer, if any (optional). It is added to the history.",
+    "label": "Reason"
+  },
+  "fields": {
+    "employer": "Employer",
+    "title": "Title",
+    "url": "Link to the offer",
+    "source": "Source",
+    "language": "Language",
+    "location": "Location",
+    "work_mode": "Work mode",
+    "job_type": "Job type",
+    "salary_min": "Min. salary",
+    "salary_max": "Max. salary",
+    "status": "Status",
+    "seen_at": "Seen on",
+    "folder": "Folder",
+    "notes": "Notes",
+    "blocker": "Blocker",
+    "sent_at": "Sent on",
+    "updated_at": "Updated",
+    "salary": "Salary"
+  },
+  "form": {
+    "newTitle": "New offer",
+    "newDescription": "Add an offer to the tracker",
+    "editDescription": "Edit the offer",
+    "salaryMin": "Min. salary ($/year)",
+    "salaryMax": "Max. salary ($/year)",
+    "blockerPlaceholder": "Task that blocks progress (clear it when done)",
+    "sourcePlaceholder": "Indeed, ZipRecruiter…",
+    "jobTypePlaceholder": "Full time, permanent…",
+    "folderPlaceholder": "Folder holding the application files",
+    "newNote": "Add to the history",
+    "newNotePlaceholder": "E.g. followed up by email, interview scheduled…"
+  },
+  "added": "Offer added: {{employer}}",
+  "savedToast": "Offer saved"
+}

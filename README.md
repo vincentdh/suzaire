@@ -21,7 +21,7 @@ changes made by an agent are marked "AI".
   form; right-click menu to open the job posting.
 - **Search** by employer, title, notes, location or `#id`; sort by update,
   date seen, salary or employer.
-- **MCP server** (stdio) with tools to list, read, add and update offers and add
+- **MCP server** (HTTP) with tools to list, read, add and update offers and add
   notes.
 
 ## Stack
@@ -46,8 +46,8 @@ Open <http://localhost:3000> and create your account (sign-up is open while
 sign-in appears when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
 The database is the local D1 emulation kept in `.wrangler/state`.
 
-Offers from before accounts belong to the `local` user (the stdio MCP server
-and the seed script still write there). Give them to your account with:
+Offers from before accounts belong to the `local` user (the MCP route
+and the seed script still write there until MCP OAuth, wave 2). Give them to your account with:
 
 ```bash
 node scripts/claim-local.ts you@example.com
@@ -65,23 +65,17 @@ The script refuses to import into a non-empty database unless you pass
 
 ## MCP server
 
-The server runs over stdio and does not need the web UI:
+The server is the `/mcp` route of the web app (Streamable HTTP), so the app
+must be running (`bun run dev`). It only accepts requests from localhost until
+MCP OAuth is in place.
 
-```bash
-node --disable-warning=ExperimentalWarning mcp/server.ts
-```
-
-`.mcp.json` registers it for Claude Code when you work in this folder. To use
-it from a parent folder, point to it with a relative path:
+`.mcp.json` registers it for Claude Code when you work in this folder. From a
+parent folder, use the same entry:
 
 ```json
 {
   "mcpServers": {
-    "suzaire": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["--disable-warning=ExperimentalWarning", "suzaire/mcp/server.ts"]
-    }
+    "suzaire": { "type": "http", "url": "http://localhost:3000/mcp" }
   }
 }
 ```

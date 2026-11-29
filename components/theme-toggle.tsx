@@ -2,6 +2,7 @@
 
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useTheme } from "next-themes"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +16,7 @@ import {
 /** Light, dark or system theme. The trigger icon follows the .dark class, so it needs no client state. */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
+  const { t } = useTranslation()
 
   return (
     <DropdownMenu>
@@ -23,8 +25,8 @@ export function ThemeToggle() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Theme"
-            title="Theme (D)"
+            aria-label={t("theme.label")}
+            title={`${t("theme.label")} (D)`}
           />
         }
       >
@@ -38,15 +40,15 @@ export function ThemeToggle() {
         >
           <DropdownMenuRadioItem value="light" closeOnClick>
             <SunIcon />
-            Light
+            {t("theme.light")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark" closeOnClick>
             <MoonIcon />
-            Dark
+            {t("theme.dark")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system" closeOnClick>
             <MonitorIcon />
-            System
+            {t("theme.system")}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

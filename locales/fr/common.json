@@ -1,0 +1,56 @@
+{
+  "language": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français"
+  },
+  "theme": {
+    "label": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  },
+  "app": {
+    "description": "Suivez vos offres d'emploi et vos candidatures"
+  },
+  "all": "Toutes",
+  "blocked": "Bloquées",
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "saved": "Enregistré",
+  "none": "—",
+  "tabs": {
+    "offers": "Offres d'emploi",
+    "applications": "Candidatures"
+  },
+  "filter": {
+    "label": "Filtrer par statut (choix multiple)"
+  },
+  "search": {
+    "placeholder": "Rechercher (#numéro, employeur, titre, notes, lieu)",
+    "label": "Rechercher"
+  },
+  "sort": {
+    "label": "Trier",
+    "updated": "Modifiées récemment",
+    "seen": "Vues récemment",
+    "salary": "Salaire",
+    "employer": "Employeur (A-Z)"
+  },
+  "empty": "Aucune offre ne correspond.",
+  "addOffer": "Ajouter une offre",
+  "unexpectedError": "Une erreur est survenue.",
+  "auth": {
+    "signOut": "Se déconnecter",
+    "signIn": "Se connecter",
+    "tagline": "Connectez-vous pour suivre vos offres d'emploi.",
+    "name": "Nom",
+    "email": "Courriel",
+    "password": "Mot de passe",
+    "createAccount": "Créer un compte",
+    "github": "Continuer avec GitHub",
+    "noAccount": "Pas encore de compte? Créez-en un",
+    "haveAccount": "Vous avez déjà un compte? Connectez-vous",
+    "title": "Connexion"
+  }
+}

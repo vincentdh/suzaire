@@ -17,7 +17,7 @@ import {
 
 /** Failures carry the library error code so the UI can translate them; `error` is the English default. */
 export type ActionResult =
-  | { ok: true; message?: string }
+  | { ok: true; message?: string; done?: { key: "added" | "saved"; employer?: string } }
   | { ok: false; error: string; code?: ErrorCode; params?: ErrorParams }
 
 const TEXT_FIELDS = [
@@ -53,11 +53,13 @@ function readForm(form: FormData): OfferPatch {
   return data as OfferPatch
 }
 
-async function run(fn: (ctx: Ctx) => Promise<string | void>): Promise<ActionResult> {
+type Done = NonNullable<Extract<ActionResult, { ok: true }>["done"]>
+
+async function run(fn: (ctx: Ctx) => Promise<Done | void>): Promise<ActionResult> {
   try {
-    const message = (await fn(await getCtx())) ?? undefined
+    const done = (await fn(await getCtx())) ?? undefined
     refresh()
-    return { ok: true, message }
+    return { ok: true, done }
   } catch (e) {
     unstable_rethrow(e) // sign-in redirect from getCtx()
     if (e instanceof OfferError) {
@@ -74,11 +76,11 @@ export async function saveOfferAction(id: number | null, form: FormData): Promis
     if (id === null) {
       const offer = await createOffer(ctx, { ...data, employer: data.employer ?? "" })
       if (note) await addNote(ctx, offer.id, note)
-      return `Offer added: ${offer.employer}`
+      return { key: "added", employer: offer.employer }
     }
     await updateOffer(ctx, id, data)
     if (note) await addNote(ctx, id, note)
-    return "Offer saved"
+    return { key: "saved" }
   })
 }
 

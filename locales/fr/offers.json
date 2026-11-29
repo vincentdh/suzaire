@@ -1,0 +1,75 @@
+{
+  "untitled": "Titre non précisé",
+  "statusSr": "Statut : {{status}}",
+  "blocked": "Bloquée : ",
+  "sentOn": "Envoyée le",
+  "updated": "Modifiée",
+  "notes": "Notes",
+  "viewOffer": "Voir l'offre",
+  "noLink": "Aucun lien vers l'offre",
+  "edit": "Modifier",
+  "toast": {
+    "status": "{{employer}} : {{status}}"
+  },
+  "workModes": {
+    "remote": "Télétravail",
+    "hybrid": "Hybride",
+    "onsite": "Sur place"
+  },
+  "languages": {
+    "fr": "Français",
+    "en": "Anglais"
+  },
+  "actions": {
+    "toReview": "À examiner",
+    "reject": "Rejeter",
+    "accept": "Accepter",
+    "ready": "Prête",
+    "sent": "Envoyée !",
+    "interview": "Entrevue",
+    "declined": "Refusée",
+    "noResponse": "Sans réponse",
+    "offer": "Offre reçue"
+  },
+  "reason": {
+    "title": "#{{id}} · {{employer}} : {{status}}",
+    "required": "Pourquoi ? La raison est ajoutée à l'historique.",
+    "optional": "Raison donnée par l'employeur, le cas échéant (facultatif). Elle est ajoutée à l'historique.",
+    "label": "Raison"
+  },
+  "fields": {
+    "employer": "Employeur",
+    "title": "Titre",
+    "url": "Lien vers l'offre",
+    "source": "Source",
+    "language": "Langue",
+    "location": "Lieu",
+    "work_mode": "Mode de travail",
+    "job_type": "Type d'emploi",
+    "salary_min": "Salaire min.",
+    "salary_max": "Salaire max.",
+    "status": "Statut",
+    "seen_at": "Vue le",
+    "folder": "Dossier",
+    "notes": "Notes",
+    "blocker": "Blocage",
+    "sent_at": "Envoyée le",
+    "updated_at": "Modifiée",
+    "salary": "Salaire"
+  },
+  "form": {
+    "newTitle": "Nouvelle offre",
+    "newDescription": "Ajouter une offre au suivi",
+    "editDescription": "Modifier l'offre",
+    "salaryMin": "Salaire min. ($/an)",
+    "salaryMax": "Salaire max. ($/an)",
+    "blockerPlaceholder": "Tâche qui bloque la progression (à effacer une fois faite)",
+    "sourcePlaceholder": "Indeed, ZipRecruiter…",
+    "jobTypePlaceholder": "Temps plein, permanent…",
+    "folderPlaceholder": "Dossier contenant les fichiers de la candidature",
+    "newNote": "Ajouter à l'historique",
+    "newNotePlaceholder": "Ex. : relance par courriel, entrevue planifiée…"
+  },
+  "added": "Offre ajoutée : {{employer}}",
+  "savedToast": "Offre enregistrée"
+}

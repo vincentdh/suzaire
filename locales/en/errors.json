@@ -1,0 +1,7 @@
+{
+  "offer_not_found": "Offer not found: {{id}}",
+  "employer_required": "The employer is required.",
+  "unknown_status": "Unknown status: {{status}}",
+  "note_empty": "The note is empty.",
+  "salary_invalid": "The salary must be a number."
+}

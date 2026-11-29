@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,6 +18,7 @@ export function SignInForm({
   github: boolean
 }) {
   const router = useRouter()
+  const { t } = useTranslation()
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -36,7 +38,7 @@ export function SignInForm({
         : await authClient.signIn.email({ email, password })
     setBusy(false)
     if (result.error) {
-      setError(result.error.message ?? "Something went wrong.")
+      setError(result.error.message ?? t("unexpectedError"))
       return
     }
     router.replace("/")
@@ -48,16 +50,16 @@ export function SignInForm({
       <form action={submit} className="flex flex-col gap-3">
         {mode === "sign-up" && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">{t("auth.name")}</Label>
             <Input id="name" name="name" autoComplete="name" required />
           </div>
         )}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("auth.password")}</Label>
           <Input
             id="password"
             name="password"
@@ -73,7 +75,7 @@ export function SignInForm({
           </p>
         )}
         <Button type="submit" disabled={busy}>
-          {mode === "sign-up" ? "Create account" : "Sign in"}
+          {mode === "sign-up" ? t("auth.createAccount") : t("auth.signIn")}
         </Button>
       </form>
 
@@ -83,7 +85,7 @@ export function SignInForm({
           type="button"
           onClick={() => authClient.signIn.social({ provider: "github", callbackURL: "/" })}
         >
-          Continue with GitHub
+          {t("auth.github")}
         </Button>
       )}
 
@@ -96,7 +98,7 @@ export function SignInForm({
             setMode(mode === "sign-in" ? "sign-up" : "sign-in")
           }}
         >
-          {mode === "sign-in" ? "No account yet? Create one" : "Already have an account? Sign in"}
+          {mode === "sign-in" ? t("auth.noAccount") : t("auth.haveAccount")}
         </Button>
       )}
     </div>
