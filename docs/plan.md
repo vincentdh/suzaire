@@ -94,15 +94,16 @@ started.** The review follow-ups below must be settled before step 8.
 
 **Status: done locally; the claude.ai connector is not tested** (needs a public
 URL, so it waits for the deployment in step 8).
-  `@better-auth/mcp` (`mcp()`, built on `@better-auth/oauth-provider`; the old
-  `mcp`/`oidcProvider` plugins of `better-auth` are gone) with the `jwt`
-  plugin: open dynamic client registration, code + PKCE (S256), consent page,
-  JWT access tokens bound to `<BETTER_AUTH_URL>/mcp`, refresh with strict
-  rotation. Discovery routes under `app/.well-known/`. Tests:
-  `tests/oauth.test.ts` (flow, 401, tampered/expired/ID tokens, isolation);
-  checked by hand on `next dev` and on the built Worker (`wrangler dev`).
-  Open for step 8: client registration is open to anyone (consent is the
-  guard; consider CIMD or pruning unused clients), rate limiting in memory.
+
+`@better-auth/mcp` (`mcp()`, built on `@better-auth/oauth-provider`; the old
+`mcp`/`oidcProvider` plugins of `better-auth` are gone) with the `jwt`
+plugin: open dynamic client registration, code + PKCE (S256), consent page,
+JWT access tokens bound to `<BETTER_AUTH_URL>/mcp`, refresh with strict
+rotation. Discovery routes under `app/.well-known/`. Tests:
+`tests/oauth.test.ts` (flow, 401, tampered/expired/ID tokens, isolation);
+checked by hand on `next dev` and on the built Worker (`wrangler dev`).
+Open for step 8: client registration is open to anyone (consent is the
+guard; consider CIMD or pruning unused clients), rate limiting in memory.
 
 - Better Auth as the authorization server (dynamic client registration,
   PKCE); check the current plugin when we get there.

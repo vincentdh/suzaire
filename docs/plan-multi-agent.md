@@ -85,8 +85,7 @@ from `main`.
 
 ### 1a. i18n (Haiku or Sonnet)
 
-- **Depends on**: wave 0, and the i18next spec (still pending: do not start
-  without it).
+- **Depends on**: wave 0, and the i18next spec (decided, see `plan.md`).
 - **Files**: `components/`, `app/` pages, `lib/constants.ts` (labels and hints
   move to translation files), `lib/format.ts`, new `locales/`.
 - **Work**: step 3 of `plan.md`, plus rendering of the structured history
@@ -175,7 +174,7 @@ Not worth parallelizing yet; start when the earlier waves are done.
 
 ## Open questions
 
-- i18next spec (pending): blocks track 1a.
+- i18next spec: decided, track 1a is done.
 - Documents: store or generate (before step 7).
 - Track boundaries above assume the contract is frozen in 0a. If wave 0
   reveals that `lib/offers.ts` needs a different shape, redo the split before
