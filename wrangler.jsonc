@@ -11,6 +11,13 @@
   "observability": { "enabled": true },
   // Not secrets. Secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
   // are set on the Worker itself. .dev.vars overrides these locally.
+  //
+  // BETTER_AUTH_URL is the ONE place that says which public address this
+  // deployment uses (auth, OAuth and MCP URLs all derive from it). To go live,
+  // change this single line to https://suzaire.egvh.ca, attach that custom
+  // domain to the Worker, and add its GitHub callback (<url>/api/auth/callback/github).
+  //   preview: https://preview.suzaire.egvh.ca   (current)
+  //   live:    https://suzaire.egvh.ca           (not live yet)
   "vars": {
     "BETTER_AUTH_URL": "https://preview.suzaire.egvh.ca"
   },

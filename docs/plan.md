@@ -37,6 +37,10 @@ and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 - **Statuses**: fixed for now (not configurable per user).
 - **Language**: all code, identifiers, comments and MCP tool descriptions are
   in English. Every displayed string goes through i18next (spec to come).
+- **Addresses**: preview `https://preview.suzaire.egvh.ca` (current
+  deployment), live `https://suzaire.egvh.ca` (not live yet). One variable
+  decides: `BETTER_AUTH_URL` in `wrangler.jsonc`; going live is a one-line
+  change there, plus the custom domain on the Worker and the GitHub callback.
 - **Commercial use**: Workers' free plan allows it; revisit costs when needed.
 
 ## Steps
