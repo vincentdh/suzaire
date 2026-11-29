@@ -59,6 +59,7 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 - Streamable HTTP route in the app; open on localhost only until step 6.
 - Tool descriptions in English.
 - Then remove the stdio server and point the workspace `.mcp.json` to the HTTP URL.
+- Status: done on branch track-1b (HTTP route tested with curl, OpenNext build OK, stdio server removed, `.mcp.json` points to `http://localhost:3000/mcp`).
 
 ### 5. Better Auth (web)
 
