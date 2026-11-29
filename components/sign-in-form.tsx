@@ -90,7 +90,7 @@ export function SignInForm({
         <Button
           variant="outline"
           type="button"
-          onClick={() => authClient.signIn.social({ provider: "github", callbackURL: "/" })}
+          onClick={() => authClient.signIn.social({ provider: "github", callbackURL: "/", errorCallbackURL: "/sign-in" })}
         >
           {t("auth.github")}
         </Button>

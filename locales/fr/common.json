@@ -51,7 +51,12 @@
     "github": "Continuer avec GitHub",
     "noAccount": "Pas encore de compte? Créez-en un",
     "haveAccount": "Vous avez déjà un compte? Connectez-vous",
-    "title": "Connexion"
+    "title": "Connexion",
+    "errors": {
+      "signup_disabled": "La création de compte est fermée sur ce site. Demandez au propriétaire de l'ouvrir, ou connectez-vous avec un compte existant.",
+      "account_not_linked": "Ce courriel a déjà un compte créé autrement. Connectez-vous d'abord avec cette méthode.",
+      "generic": "La connexion a échoué. Réessayez."
+    }
   },
   "consent": {
     "title": "Autoriser l'accès",

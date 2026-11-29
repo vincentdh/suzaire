@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { githubConfigured, makeAuth } from "@/lib/auth.ts"
 import { getI18n } from "@/lib/i18n/server.ts"
 
+const KNOWN_OAUTH_ERRORS = ["signup_disabled", "account_not_linked"]
+
 export async function generateMetadata() {
   const { t } = await getI18n()
   return { title: `${t("auth.title")} · Suzaire` }
@@ -29,6 +31,12 @@ export default async function SignInPage({
   // After an account deletion (components/delete-account.tsx): neutral message.
   const deleted = params.deleted === "1"
   if (session && !oauthFlow) redirect("/")
+  // Better Auth sends the user back with ?error=<code> when a social sign-in fails
+  // (for example sign-up closed): show a message, never the raw code.
+  const errorCode = typeof params.error === "string" ? params.error : null
+  const errorMessage = errorCode
+    ? t(KNOWN_OAUTH_ERRORS.includes(errorCode) ? `auth.errors.${errorCode}` : "auth.errors.generic")
+    : null
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm items-center px-4">
@@ -38,6 +46,11 @@ export default async function SignInPage({
           <CardDescription>{t("auth.tagline")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {errorMessage && (
+            <p role="alert" className="border border-destructive px-3 py-2 text-sm text-destructive">
+              {errorMessage}
+            </p>
+          )}
           {deleted && (
             <p role="status" className="border px-3 py-2 text-sm">
               {t("account.deleted")}

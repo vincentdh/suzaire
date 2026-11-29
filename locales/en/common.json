@@ -51,7 +51,12 @@
     "github": "Continue with GitHub",
     "noAccount": "No account yet? Create one",
     "haveAccount": "Already have an account? Sign in",
-    "title": "Sign in"
+    "title": "Sign in",
+    "errors": {
+      "signup_disabled": "Account creation is closed on this site. Ask the owner to open it, or sign in with an existing account.",
+      "account_not_linked": "This email already has an account created another way. Sign in with that method first.",
+      "generic": "Sign-in failed. Try again."
+    }
   },
   "consent": {
     "title": "Authorize access",
