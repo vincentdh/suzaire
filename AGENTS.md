@@ -64,6 +64,20 @@ this app's folder. This project has its own git repository.
   `offer-details.tsx` (read-only details dialog), `offer-dialog.tsx` (add and
   edit form), `offer-history.tsx`, `filter-tabs.tsx`, `toolbar.tsx`.
 - `mcp/server.ts`: the stdio MCP server.
+- `lib/auth.ts`: Better Auth, built per request (`getAuth()`, `makeAuth(env)`):
+  email and password, GitHub when `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`
+  are set, new accounts only when `ALLOW_SIGNUP=true`. Secrets in `.dev.vars`
+  (see `.dev.vars.example`, typed in `env.d.ts`). Tables in
+  `lib/auth-schema.ts` (own migration). `lib/auth-client.ts`: browser client.
+- `proxy.ts`: optimistic redirect to `/sign-in` without a session cookie
+  (auth routes, `/sign-in` and the MCP routes are left out). The real check is
+  `getCtx()`, which validates the session and redirects; Server Actions let
+  that redirect through (`unstable_rethrow`).
+- `app/api/auth/[...all]/route.ts`: Better Auth handler. `app/sign-in/`,
+  `components/sign-in-form.tsx`, `components/sign-out-button.tsx` (header).
+- `scripts/claim-local.ts`: `node scripts/claim-local.ts <email>` gives the
+  offers of the former local user (`user_id = 'local'`) to that account.
+  Command line only, so another sign-up cannot claim them.
 - `scripts/seed.ts`: initial import from `data/seed.json`
   (`node scripts/seed.ts`; refuses to overwrite a non-empty database without
   `--force`).
@@ -184,7 +198,7 @@ The server is registered in `.mcp.json` (here, and in the parent workspace's
 ## Guidelines
 
 - UI, MCP descriptions and system-written history in English.
-- No authentication yet (single local user, `DEFAULT_USER_ID`). Schema changes
+- Web UI behind Better Auth (`DEFAULT_USER_ID` remains for the stdio MCP server and scripts). Schema changes
   go through Drizzle migrations.
 - The roadmap is `docs/plan.md` (source of truth, keep it up to date) and
   `docs/plan-multi-agent.md` (how to run it with parallel agents).

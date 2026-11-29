@@ -36,12 +36,22 @@ changes made by an agent are marked "AI".
 
 ```bash
 bun install
+cp .dev.vars.example .dev.vars   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
 bun run db:migrate   # create the local D1 database
 bun run dev
 ```
 
-Open <http://localhost:3000>. The database is the local D1 emulation kept in
-`.wrangler/state`.
+Open <http://localhost:3000> and create your account (sign-up is open while
+`ALLOW_SIGNUP=true` in `.dev.vars`; set it to `false` afterwards). GitHub
+sign-in appears when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
+The database is the local D1 emulation kept in `.wrangler/state`.
+
+Offers from before accounts belong to the `local` user (the stdio MCP server
+and the seed script still write there). Give them to your account with:
+
+```bash
+node scripts/claim-local.ts you@example.com
+```
 
 To import existing offers, put them in `data/seed.json` (an array of offers,
 see `lib/constants.ts` for the fields) and run:

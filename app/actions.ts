@@ -1,6 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
+import { unstable_rethrow } from "next/navigation"
 
 import type { Ctx } from "@/lib/context.ts"
 import { getCtx } from "@/lib/request-context.ts"
@@ -58,6 +59,7 @@ async function run(fn: (ctx: Ctx) => Promise<string | void>): Promise<ActionResu
     refresh()
     return { ok: true, message }
   } catch (e) {
+    unstable_rethrow(e) // sign-in redirect from getCtx()
     if (e instanceof OfferError) {
       return { ok: false, error: errorMessage(e.code, e.params), code: e.code, params: e.params }
     }

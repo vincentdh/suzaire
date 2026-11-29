@@ -1,0 +1,17 @@
+# Copy to .dev.vars (ignored by git). Read by `next dev` and `wrangler dev`.
+
+# Signs sessions. Generate one: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+
+# Public URL of the app (origin of callbacks and redirects). Set it rather than
+# trusting the request's Host header.
+BETTER_AUTH_URL=http://localhost:3000
+
+# "true" lets new accounts be created (email and GitHub). Without it, only
+# existing accounts can sign in. Turn it on to create your account, then off.
+ALLOW_SIGNUP=true
+
+# Optional GitHub sign-in (https://github.com/settings/developers, OAuth App).
+# Callback URL: <app url>/api/auth/callback/github
+# GITHUB_CLIENT_ID=
+# GITHUB_CLIENT_SECRET=

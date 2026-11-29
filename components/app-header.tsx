@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
+import { SignOutButton } from "@/components/sign-out-button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import logo from "@/assets/logo.svg"
 import logoWhite from "@/assets/logo-white.svg"
@@ -29,7 +30,10 @@ export function AppHeader() {
             />
           </Link>
         </h1>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
       </div>
     </header>
   )
