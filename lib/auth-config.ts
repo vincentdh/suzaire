@@ -5,7 +5,8 @@ import { APIError } from "better-auth/api"
 import { jwt } from "better-auth/plugins"
 
 import * as authSchema from "./auth-schema.ts"
-import { canonicalTimeZone, DEFAULT_TIME_ZONE } from "./context.ts"
+import { deleteAccountData } from "./account.ts"
+import { canonicalTimeZone, DEFAULT_TIME_ZONE, type DocsBucket } from "./context.ts"
 import * as oauthSchema from "./oauth-schema.ts"
 
 // Better Auth configuration, without any Next.js or Worker dependency so tests
@@ -23,6 +24,8 @@ export type AuthSettings = {
   github?: { clientId: string; clientSecret: string }
   /** Rate limiting (default on, stored in the database). Tests turn it off. */
   rateLimit?: boolean
+  /** R2 bucket holding the users' documents; account deletion erases the objects through it. */
+  docs?: DocsBucket
   /** Appended after the built-in plugins (`nextCookies()` must come last). */
   extraPlugins?: BetterAuthPlugin[]
 }
@@ -94,7 +97,27 @@ export function createAuth(settings: AuthSettings) {
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
+    // A session older than this must sign in again to delete the account (when
+    // no password is sent): the fresh-session check for GitHub-only accounts.
+    session: { freshAge: 300 },
     user: {
+      // Account deletion (Law 25). Password accounts send their password;
+      // others need a session created in the last `freshAge` seconds. Our
+      // data goes first (R2 objects, then one atomic batch), then Better Auth
+      // finds nothing left to delete and clears the cookie. A failure before
+      // the batch leaves everything in place; a retry is harmless.
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          await deleteAccountData({
+            db: settings.db,
+            userId: user.id,
+            actor: "human",
+            timeZone: DEFAULT_TIME_ZONE,
+            docs: settings.docs,
+          })
+        },
+      },
       additionalFields: {
         // Sent by the sign-up form (the browser's zone); checked by the hooks below.
         timeZone: { type: "string", required: false, defaultValue: DEFAULT_TIME_ZONE, input: true },

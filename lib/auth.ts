@@ -18,6 +18,7 @@ export function makeAuth(env: CloudflareEnv) {
     db: drizzle(env.DB),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
+    docs: env.DOCS,
     allowSignUp: env.ALLOW_SIGNUP === "true",
     github: githubConfigured(env)
       ? { clientId: env.GITHUB_CLIENT_ID!, clientSecret: env.GITHUB_CLIENT_SECRET! }
