@@ -38,8 +38,9 @@ this app's folder. This project has its own git repository.
   Cloudflare D1 (SQLite) through Drizzle. `next dev` gets the `DB` binding from
   local emulation (`initOpenNextCloudflareForDev`, state in `.wrangler/`).
   There is no standalone Node mode for the web app. No deploy yet.
-- MCP server over **Streamable HTTP** (`app/mcp/route.ts`, stateless, open on
-  localhost only until step 6), with `@modelcontextprotocol/sdk`. It needs the
+- MCP server over **Streamable HTTP** (`app/mcp/route.ts`, stateless, OAuth
+  2.1 bearer tokens from our own Better Auth server), with
+  `@modelcontextprotocol/sdk`. It needs the
   web app running (`bun run dev`, port 3000).
 
 ## Structure
@@ -64,19 +65,50 @@ this app's folder. This project has its own git repository.
   edit form), `offer-history.tsx`, `filter-tabs.tsx`, `toolbar.tsx`.
 - `mcp/tools.ts`: `registerTools(server, ctx)`, the single definition of the MCP
   tools (shared code, same rules as `lib/offers.ts`).
-- `app/mcp/route.ts`: the Streamable HTTP MCP endpoint (`/mcp`); builds the
-  `Ctx` per request with `actor: "ai"`; 403 unless Host/Origin are localhost.
-- `lib/auth.ts`: Better Auth, built per request (`getAuth()`, `makeAuth(env)`):
-  email and password, GitHub when `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`
-  are set, new accounts only when `ALLOW_SIGNUP=true`. Secrets in `.dev.vars`
-  (see `.dev.vars.example`, typed in `env.d.ts`). Tables in
-  `lib/auth-schema.ts` (own migration). `lib/auth-client.ts`: browser client.
+- `mcp/handler.ts`: `handleMcpRequest(request, { auth, db, baseURL })`, the
+  `/mcp` endpoint as an OAuth protected resource (shared code). `requireMcpAuth`
+  (`@better-auth/mcp`) checks the bearer token (signature against the local
+  JWKS, issuer, audience = `<BETTER_AUTH_URL>/mcp`, expiry, `azp`), then
+  `checkAccessToken` the type (`at+jwt`) and that the user exists; the token's
+  `sub` becomes `ctx.userId`, `actor: "ai"`. No token: `401` with
+  `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp"`.
+  A browser `Origin` other than `BETTER_AUTH_URL`'s: `403` (replaces the old
+  localhost-only check).
+- `app/mcp/route.ts`: the Streamable HTTP MCP endpoint (`/mcp`), a thin
+  wrapper over `mcp/handler.ts` with the `DB` binding.
+- `lib/auth-config.ts`: `createAuth(settings)`, the Better Auth configuration
+  (no Next.js dependency, so tests build it over node:sqlite): email and
+  password, GitHub when configured, the `jwt` plugin (access-token signing
+  keys; its `/token` route is disabled) and `mcp()` from `@better-auth/mcp`
+  (the OAuth 2.1 authorization server: open dynamic client registration,
+  authorization code + PKCE, refresh tokens, consent at `/consent`, login at
+  `/sign-in`, no `client_credentials`). `publicOrigin`, `issuerUrl`,
+  `mcpResourceUrl`: everything comes from `BETTER_AUTH_URL`, never the Host
+  header. Tables in `lib/oauth-schema.ts` (own migration).
+- `lib/auth.ts`: `makeAuth(env)` / `getAuth()`, built per request on the
+  Worker (adds `nextCookies()`): new accounts only when `ALLOW_SIGNUP=true`.
+  Secrets in `.dev.vars` (see `.dev.vars.example`, typed in `env.d.ts`).
+  Tables in `lib/auth-schema.ts` (own migration). `lib/auth-client.ts`:
+  browser client, with `oauthProviderClient()` so the sign-in and consent
+  pages send the signed OAuth request (`oauth_query`) back.
+- `app/.well-known/`: OAuth discovery for MCP clients, outside `/api/auth`:
+  `oauth-protected-resource` and `oauth-protected-resource/mcp` (RFC 9728,
+  answered by the `mcp()` plugin), `oauth-authorization-server/api/auth`
+  (RFC 8414) and `openid-configuration/api/auth`. The issuer is
+  `<BETTER_AUTH_URL>/api/auth`.
+- `app/consent/page.tsx` + `components/consent-form.tsx`: OAuth consent
+  (client name, redirect host, scopes; Allow / Deny). A signed-out user is
+  sent to `/sign-in` with the signed request. `next.config.ts` forbids framing
+  `/sign-in` and `/consent`.
 - `proxy.ts`: optimistic redirect to `/sign-in` without a session cookie
-  (auth routes, `/sign-in` and the MCP routes are left out). The real check is
+  (auth routes, `/sign-in`, `/consent`, `/mcp` and `/.well-known` are left
+  out). The real check is
   `getCtx()`, which validates the session and redirects; Server Actions let
   that redirect through (`unstable_rethrow`).
 - `app/api/auth/[...all]/route.ts`: Better Auth handler. `app/sign-in/`,
   `components/sign-in-form.tsx`, `components/sign-out-button.tsx` (header).
+  In an OAuth flow (`sig` in the URL), sign-in answers with the next step
+  (consent or the client's redirect URI) and the auth client follows it.
 - `scripts/claim-local.ts`: `node scripts/claim-local.ts <email>` gives the
   offers of the former local user (`user_id = 'local'`) to that account.
   Command line only, so another sign-up cannot claim them.
@@ -179,7 +211,9 @@ Dates are ISO (`YYYY-MM-DD`, or date and time for events), in local time.
 
 The server is registered in `.mcp.json` (here, and in the parent workspace's
 `.mcp.json` if it has one) as `http://localhost:3000/mcp`. The web app must be
-running.
+running, and the client must be authenticated (OAuth: Claude Code's `/mcp`,
+then "Authenticate"; it signs in as a user, and the tools act on that user's
+offers only).
 
 - `list_offers`: list offers, filtered by status, text or blocker (`blocked`).
 - `get_offer`: one offer with its history.
@@ -198,11 +232,18 @@ running.
   separate statements.
 - Sessions that already have the MCP server open must reconnect it to see new
   tools or fields.
+- MCP access tokens are JWTs bound to `<BETTER_AUTH_URL>/mcp`: the URL the
+  client uses must have the same origin as `BETTER_AUTH_URL` (`localhost` and
+  `127.0.0.1` differ). Changing `BETTER_AUTH_URL` invalidates existing tokens.
+  Tokens last one hour and cannot be revoked before then (refresh tokens can).
+- Better Auth answers a `fetch` (`sec-fetch-mode: cors`, which Node's fetch
+  always sends) with `{ redirect, url }` instead of a 302: scripts must read
+  the URL from the body.
 
 ## Guidelines
 
 - UI strings go through i18next (`en` and `fr`, `en` fallback): never hard-code displayed text; add the key to both `locales/{en,fr}/*.json` and run `bun run i18n:check`. MCP descriptions stay in English. History events are stored as `kind` + `data` and rendered through `history` keys. Dates and amounts use `Intl` with the active locale. French is Québec French (offre, candidature, courriel).
-- Web UI behind Better Auth (`DEFAULT_USER_ID` remains for the MCP route and scripts). Schema changes
+- Web UI and MCP behind Better Auth (`DEFAULT_USER_ID` remains for scripts only). Schema changes
   go through Drizzle migrations.
 - The roadmap is `docs/plan.md` (source of truth, keep it up to date) and
   `docs/plan-multi-agent.md` (how to run it with parallel agents).

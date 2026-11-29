@@ -52,5 +52,23 @@
     "noAccount": "No account yet? Create one",
     "haveAccount": "Already have an account? Sign in",
     "title": "Sign in"
+  },
+  "consent": {
+    "title": "Authorize access",
+    "intro": "{{client}} wants to access your Suzaire account.",
+    "unnamedClient": "An unnamed application",
+    "access": "It will be able to read and change your job offers and applications, as you, through the MCP server. Requested permissions:",
+    "scopes": {
+      "openid": "Confirm your identity",
+      "profile": "Your name",
+      "email": "Your email address",
+      "offline_access": "Stay connected (refresh token)"
+    },
+    "redirect": "If you allow it, you will be sent back to {{host}}.",
+    "warning": "Only allow an application you are connecting yourself right now.",
+    "signedInAs": "Signed in as {{email}}.",
+    "allow": "Allow",
+    "deny": "Deny",
+    "invalid": "This authorization request is invalid or has expired. Start the connection again from your application."
   }
 }

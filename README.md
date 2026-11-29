@@ -46,8 +46,8 @@ Open <http://localhost:3000> and create your account (sign-up is open while
 sign-in appears when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
 The database is the local D1 emulation kept in `.wrangler/state`.
 
-Offers from before accounts belong to the `local` user (the MCP route
-and the seed script still write there until MCP OAuth, wave 2). Give them to your account with:
+Offers from before accounts belong to the `local` user (the seed script still
+writes there). Give them to your account with:
 
 ```bash
 node scripts/claim-local.ts you@example.com
@@ -66,8 +66,11 @@ The script refuses to import into a non-empty database unless you pass
 ## MCP server
 
 The server is the `/mcp` route of the web app (Streamable HTTP), so the app
-must be running (`bun run dev`). It only accepts requests from localhost until
-MCP OAuth is in place.
+must be running (`bun run dev`). It is protected by OAuth 2.1, with the app
+itself (Better Auth) as the authorization server: an MCP client registers
+itself (dynamic client registration), sends you to the sign-in page, then to a
+consent page, and gets an access token (authorization code + PKCE). The agent
+then sees and changes **your** offers only, and its writes show the "AI" badge.
 
 `.mcp.json` registers it for Claude Code when you work in this folder. From a
 parent folder, use the same entry:
@@ -87,6 +90,23 @@ parent folder, use the same entry:
 | `add_offer`       | Add an offer                                     |
 | `update_offer`    | Change an offer's fields, including its status   |
 | `add_note`        | Add a note to an offer's history                 |
+
+The first time, Claude Code asks you to authenticate the server (`/mcp`, then
+"Authenticate"): it opens the sign-in page in your browser. The URL in
+`.mcp.json` must match `BETTER_AUTH_URL` (same host and port: `localhost` and
+`127.0.0.1` differ), since the token is issued for `<BETTER_AUTH_URL>/mcp`.
+
+claude.ai (custom connector) needs the app at a public HTTPS URL, with
+`BETTER_AUTH_URL` set to it; add `<BETTER_AUTH_URL>/mcp` as the connector URL.
+
+OAuth endpoints, all derived from `BETTER_AUTH_URL`:
+
+| Path                                                  | What                                       |
+| ----------------------------------------------------- | ------------------------------------------ |
+| `/.well-known/oauth-protected-resource/mcp`           | Protected resource metadata (RFC 9728)     |
+| `/.well-known/oauth-authorization-server/api/auth`    | Authorization server metadata (RFC 8414)   |
+| `/api/auth/oauth2/register`, `/authorize`, `/token`   | Registration, authorization, token         |
+| `/consent`                                            | Consent page                               |
 
 ## Configuration
 

@@ -12,7 +12,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Not protected here: auth routes, the sign-in page, assets, and the MCP
-  // routes (they get their own OAuth in wave 2).
-  matcher: ["/((?!api/auth|api/mcp|mcp|sign-in|_next/static|_next/image|favicon.ico).*)"],
+  // Not protected here: auth routes, the sign-in and consent pages (the consent
+  // page sends a signed-out user to /sign-in with the OAuth request), assets,
+  // the MCP endpoint (bearer tokens) and the OAuth discovery documents.
+  matcher: ["/((?!api/auth|mcp|\\.well-known|sign-in|consent|_next/static|_next/image|favicon.ico).*)"],
 }

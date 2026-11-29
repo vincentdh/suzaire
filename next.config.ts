@@ -8,8 +8,20 @@ const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean)
 
+// The sign-in and consent pages approve OAuth requests (MCP clients): never in a frame.
+const noFraming = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+]
+
 const nextConfig: NextConfig = {
   allowedDevOrigins,
+  async headers() {
+    return [
+      { source: "/sign-in", headers: noFraming },
+      { source: "/consent", headers: noFraming },
+    ]
+  },
 }
 
 export default nextConfig

@@ -3,8 +3,10 @@
 # Signs sessions. Generate one: openssl rand -base64 32
 BETTER_AUTH_SECRET=
 
-# Public URL of the app (origin of callbacks and redirects). Set it rather than
-# trusting the request's Host header.
+# Public URL of the app, an origin without a path (required). Callbacks,
+# redirects, the OAuth issuer (<url>/api/auth) and the MCP resource
+# (<url>/mcp) all come from it, never from the request's Host header. MCP
+# clients must use this exact origin (localhost and 127.0.0.1 differ).
 BETTER_AUTH_URL=http://localhost:3000
 
 # "true" lets new accounts be created (email and GitHub). Without it, only

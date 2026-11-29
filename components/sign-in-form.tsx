@@ -41,6 +41,11 @@ export function SignInForm({
       setError(result.error.message ?? t("unexpectedError"))
       return
     }
+    // In an OAuth flow (MCP client), Better Auth answers with the next step of
+    // the authorization request (consent page or the client's redirect URI),
+    // and the auth client navigates there itself.
+    const data = result.data as { redirect?: boolean } | null
+    if (data?.redirect) return
     router.replace("/")
     router.refresh()
   }

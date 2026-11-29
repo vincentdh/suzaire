@@ -79,6 +79,17 @@ Status: done (track 1c): email/password + optional GitHub, `proxy.ts` + session 
 - `/.well-known/oauth-protected-resource`; `401` with `WWW-Authenticate` on
   `/mcp`.
 - Done when: claude.ai connects to the remote MCP as a connector.
+- **Status (2026-11-29, branch `claude/wave-2-mcp-oauth-bfe422`)**: done
+  locally, claude.ai not tested (needs a public URL, step 8 deployment).
+  `@better-auth/mcp` (`mcp()`, built on `@better-auth/oauth-provider`; the old
+  `mcp`/`oidcProvider` plugins of `better-auth` are gone) with the `jwt`
+  plugin: open dynamic client registration, code + PKCE (S256), consent page,
+  JWT access tokens bound to `<BETTER_AUTH_URL>/mcp`, refresh with strict
+  rotation. Discovery routes under `app/.well-known/`. Tests:
+  `tests/oauth.test.ts` (flow, 401, tampered/expired/ID tokens, isolation);
+  checked by hand on `next dev` and on the built Worker (`wrangler dev`).
+  Open for step 8: client registration is open to anyone (consent is the
+  guard; consider CIMD or pruning unused clients), rate limiting in memory.
 
 ### 7. Documents (later)
 

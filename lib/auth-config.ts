@@ -1,0 +1,104 @@
+import { mcp } from "@better-auth/mcp"
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { jwt } from "better-auth/plugins"
+
+import * as authSchema from "./auth-schema.ts"
+import * as oauthSchema from "./oauth-schema.ts"
+
+// Better Auth configuration, without any Next.js or Worker dependency so tests
+// can build it over node:sqlite. Relative imports with .ts, erasable TS only.
+// lib/auth.ts builds it per request on the Worker (adds `nextCookies()`).
+
+export type AuthSettings = {
+  /** Any Drizzle SQLite database (D1 on the Worker, node:sqlite in tests). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any
+  secret: string | undefined
+  /** Public origin of the app (`BETTER_AUTH_URL`), e.g. `https://suzaire.example`. */
+  baseURL: string | undefined
+  allowSignUp: boolean
+  github?: { clientId: string; clientSecret: string }
+  /** Appended after the built-in plugins (`nextCookies()` must come last). */
+  extraPlugins?: BetterAuthPlugin[]
+}
+
+/** Better Auth's routes are mounted here; it is also the OAuth issuer path. */
+export const AUTH_BASE_PATH = "/api/auth"
+/** Path of the MCP endpoint (the OAuth protected resource). */
+export const MCP_PATH = "/mcp"
+
+/**
+ * The public origin, from configuration only (never from the request's Host
+ * header): issuer, resource identifier and redirects are all derived from it.
+ */
+export function publicOrigin(baseURL: string | undefined): string {
+  if (!baseURL) {
+    throw new Error("BETTER_AUTH_URL is not set. Copy .dev.vars.example to .dev.vars.")
+  }
+  const url = new URL(baseURL)
+  if (url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("BETTER_AUTH_URL must be an origin, without a path (e.g. https://suzaire.example).")
+  }
+  return url.origin
+}
+
+/** OAuth issuer (authorization server identifier). */
+export function issuerUrl(baseURL: string | undefined): string {
+  return publicOrigin(baseURL) + AUTH_BASE_PATH
+}
+
+/** Canonical MCP resource identifier: the `aud` of every MCP access token. */
+export function mcpResourceUrl(baseURL: string | undefined): string {
+  return publicOrigin(baseURL) + MCP_PATH
+}
+
+export function createAuth(settings: AuthSettings) {
+  if (!settings.secret) {
+    throw new Error("BETTER_AUTH_SECRET is not set. Copy .dev.vars.example to .dev.vars.")
+  }
+  const origin = publicOrigin(settings.baseURL)
+  return betterAuth({
+    secret: settings.secret,
+    baseURL: origin,
+    basePath: AUTH_BASE_PATH,
+    database: drizzleAdapter(settings.db, {
+      provider: "sqlite",
+      schema: { ...authSchema, ...oauthSchema },
+    }),
+    // The JWT plugin's session-token endpoint is not needed: its keys sign
+    // OAuth access tokens only.
+    disabledPaths: ["/token"],
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: !settings.allowSignUp,
+      minPasswordLength: 10,
+    },
+    socialProviders: settings.github
+      ? { github: { ...settings.github, disableSignUp: !settings.allowSignUp } }
+      : {},
+    plugins: [
+      jwt({ disableSettingJwtHeader: true }),
+      // OAuth 2.1 authorization server for MCP clients (claude.ai, Claude Code).
+      mcp({
+        resource: origin + MCP_PATH,
+        loginPage: "/sign-in",
+        consentPage: "/consent",
+        // MCP clients register themselves (RFC 7591) without credentials.
+        // Every such client goes through the consent page before getting a code.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        // Loopback or custom-scheme redirect URIs (Claude Code) register as
+        // native clients; https ones (claude.ai) as web clients.
+        clientRegistrationDefaultApplicationType: "infer",
+        // No client_credentials: every token belongs to a user.
+        grantTypes: ["authorization_code", "refresh_token"],
+        // Strict refresh-token rotation: a replayed refresh token revokes the family.
+        refreshTokenReuseInterval: 0,
+      }),
+      ...(settings.extraPlugins ?? []),
+    ],
+  })
+}
+
+export type Auth = ReturnType<typeof createAuth>
