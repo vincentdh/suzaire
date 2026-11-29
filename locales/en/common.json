@@ -1,0 +1,27 @@
+{
+  "language": { "label": "Language", "en": "English", "fr": "Français" },
+  "theme": { "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" },
+  "app": { "description": "Track job offers and applications" },
+  "all": "All",
+  "blocked": "Blocked",
+  "save": "Save",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "none": "—",
+  "tabs": { "offers": "Job offers", "applications": "Applications" },
+  "filter": { "label": "Filter by status (multiple choice)" },
+  "search": {
+    "placeholder": "Search (#number, employer, title, notes, location)",
+    "label": "Search"
+  },
+  "sort": {
+    "label": "Sort",
+    "updated": "Recently updated",
+    "seen": "Recently seen",
+    "salary": "Salary",
+    "employer": "Employer (A-Z)"
+  },
+  "empty": "No offer matches.",
+  "addOffer": "Add an offer",
+  "unexpectedError": "Something went wrong."
+}

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ExternalLinkIcon, SendIcon, TriangleAlertIcon } from "lucide-react"
 import { toast } from "sonner"
+import { useTranslation } from "react-i18next"
 
 import { markSentAction, setStatusAction } from "@/app/actions"
 import { OfferDetails } from "@/components/offer-details"
@@ -33,20 +34,19 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { formatSalary } from "@/lib/format.ts"
+import { formatDate, formatSalary } from "@/lib/format.ts"
+import { translateError } from "@/lib/i18n/errors.ts"
 import { cardColor } from "@/lib/status-colors.ts"
 import { cn } from "@/lib/utils"
 import {
-  LANGUAGES,
-  WORK_MODES,
   isSent,
-  statusLabel,
   type Offer,
   type OfferEvent,
   type StatusCode,
 } from "@/lib/constants.ts"
 
 type NextAction = {
+  /** Key in the `offers` namespace under `actions`. */
   label: string
   to: StatusCode
   /** Asks for a reason, added to the history. */
@@ -59,26 +59,26 @@ type NextAction = {
 // Next possible steps for each status. Final statuses have none.
 const NEXT: Partial<Record<StatusCode, NextAction[]>> = {
   new: [
-    { label: "To review", to: "to_review" },
-    { label: "Reject", to: "rejected_human", reason: "required", variant: "destructive" },
+    { label: "toReview", to: "to_review" },
+    { label: "reject", to: "rejected_human", reason: "required", variant: "destructive" },
   ],
   to_review: [
-    { label: "Accept", to: "to_apply" },
+    { label: "accept", to: "to_apply" },
     { label: "Reject", to: "rejected_human", reason: "required", variant: "destructive" },
   ],
-  to_apply: [{ label: "Ready", to: "ready" }],
-  ready: [{ label: "Sent!", to: "sent", sent: true }],
+  to_apply: [{ label: "ready", to: "ready" }],
+  ready: [{ label: "sent", to: "sent", sent: true }],
   sent: [
-    { label: "Interview", to: "interview" },
-    { label: "Declined", to: "declined", reason: "optional", variant: "destructive" },
-    { label: "No response", to: "no_response", variant: "outline" },
+    { label: "interview", to: "interview" },
+    { label: "declined", to: "declined", reason: "optional", variant: "destructive" },
+    { label: "noResponse", to: "no_response", variant: "outline" },
   ],
   no_response: [
     { label: "Interview", to: "interview" },
     { label: "Declined", to: "declined", reason: "optional", variant: "destructive" },
   ],
   interview: [
-    { label: "Offer received", to: "offer" },
+    { label: "offer", to: "offer" },
     { label: "Declined", to: "declined", reason: "optional", variant: "destructive" },
   ],
 }
@@ -96,6 +96,7 @@ function ReasonDialog({
   onCancel: () => void
   onConfirm: (reason: string) => void
 }) {
+  const { t } = useTranslation(["offers", "statuses"])
   const [reason, setReason] = React.useState("")
   const id = `reason-${offer.id}`
   const required = action?.reason === "required"
@@ -119,16 +120,21 @@ function ReasonDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            #{offer.id} · {offer.employer} : {action && statusLabel(action.to)}
+            {action &&
+              t("offers:reason.title", {
+                id: offer.id,
+                employer: offer.employer,
+                status: t(`statuses:${action.to}.label`),
+              })}
           </DialogTitle>
           <DialogDescription>
             {required
-              ? "Why? The reason is added to the history."
-              : "Reason given by the employer, if any (optional). It is added to the history."}
+              ? t("offers:reason.required")
+              : t("offers:reason.optional")}
           </DialogDescription>
         </DialogHeader>
         <form id={id} onSubmit={submit} className="grid gap-1.5">
-          <Label htmlFor={`${id}-text`}>Reason</Label>
+          <Label htmlFor={`${id}-text`}>{t("offers:reason.label")}</Label>
           <Textarea
             id={`${id}-text`}
             rows={3}
@@ -144,7 +150,7 @@ function ReasonDialog({
             form={id}
             disabled={pending || (required && !reason.trim())}
           >
-            {action?.label}
+            {action && t(`offers:actions.${action.label}`)}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -159,6 +165,8 @@ export function OfferCard({
   offer: Offer
   events: OfferEvent[]
 }) {
+  const { t, i18n } = useTranslation(["offers", "statuses", "errors"])
+  const locale = i18n.language
   const [detailsOpen, setDetailsOpen] = React.useState(false)
   const [pending, startTransition] = React.useTransition()
   const [asking, setAsking] = React.useState<NextAction | null>(null)
@@ -169,10 +177,15 @@ export function OfferCard({
         ? await markSentAction(offer.id)
         : await setStatusAction(offer.id, action.to, reason)
       if (result.ok) {
-        toast.success(`${offer.employer}: ${statusLabel(action.to)}`)
+        toast.success(
+          t("offers:toast.status", {
+            employer: offer.employer,
+            status: t(`statuses:${action.to}.label`),
+          })
+        )
         setAsking(null)
       } else {
-        toast.error(result.error)
+        toast.error(translateError(t, result))
       }
     })
   }
@@ -180,12 +193,11 @@ export function OfferCard({
   const actions = NEXT[offer.status] ?? []
 
   const tags = [
-    offer.work_mode &&
-      WORK_MODES.find((w) => w.code === offer.work_mode)?.label,
+    offer.work_mode && t(`offers:workModes.${offer.work_mode}`),
     offer.location,
     offer.job_type,
-    formatSalary(offer),
-    offer.language && LANGUAGES.find((l) => l.code === offer.language)?.label,
+    formatSalary(offer, locale),
+    offer.language && t(`offers:languages.${offer.language}`),
   ].filter(Boolean) as string[]
 
   return (
@@ -225,19 +237,19 @@ export function OfferCard({
                   </button>
                 </CardTitle>
                 <CardDescription>
-                  {offer.title || "Title not specified"}
+                  {offer.title || t("offers:untitled")}
                   {/* The border color shows the status; screen readers get it as text. */}
                   <span className="sr-only">
                     {" "}
-                    · Status: {statusLabel(offer.status)}
+                    · {t("offers:statusSr", { status: t(`statuses:${offer.status}.label`) })}
                   </span>
                 </CardDescription>
                 <CardAction>
                   <span
                     className="font-mono text-muted-foreground"
-                    title="Updated"
+                    title={t("offers:updated")}
                   >
-                    {offer.updated_at}
+                    {formatDate(offer.updated_at, locale)}
                   </span>
                 </CardAction>
               </CardHeader>
@@ -252,7 +264,7 @@ export function OfferCard({
                       aria-hidden
                     />
                     <span>
-                      <span className="font-medium">Blocked: </span>
+                      <span className="font-medium">{t("offers:blocked")}</span>
                       {offer.blocker}
                     </span>
                   </p>
@@ -260,8 +272,10 @@ export function OfferCard({
                 {isSent(offer.status) && offer.sent_at && (
                   <p className="flex items-center gap-1 text-muted-foreground">
                     <SendIcon className="size-3.5" aria-hidden />
-                    Sent on{" "}
-                    <span className="font-mono">{offer.sent_at}</span>
+                    {t("offers:sentOn")}{" "}
+                    <span className="font-mono">
+                      {formatDate(offer.sent_at, locale)}
+                    </span>
                   </p>
                 )}
                 {tags.length > 0 && (
@@ -292,7 +306,7 @@ export function OfferCard({
                       }
                     >
                       {action.sent && <SendIcon />}
-                      {action.label}
+                      {t(`offers:actions.${action.label}`)}
                     </Button>
                   ))}
                 </div>
@@ -308,12 +322,12 @@ export function OfferCard({
               }
             >
               <ExternalLinkIcon />
-              View offer
+              {t("offers:viewOffer")}
             </ContextMenuItem>
           ) : (
             <ContextMenuItem disabled>
               <ExternalLinkIcon />
-              No link to the offer
+              {t("offers:noLink")}
             </ContextMenuItem>
           )}
         </ContextMenuContent>

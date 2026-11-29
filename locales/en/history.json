@@ -1,0 +1,13 @@
+{
+  "ai": "AI",
+  "aiTitle": "Done by an AI agent (MCP)",
+  "title": "History",
+  "created": "Added with status “{{status}}”",
+  "status": "{{from}} → {{to}}",
+  "reason": "Reason: {{body}}",
+  "blocker_set": "Blocker: {{blocker}}",
+  "blocker_lifted": "Blocker lifted",
+  "sent_set": "Sent on {{date}}",
+  "sent_cleared": "Sent date cleared",
+  "fields": "Fields changed: {{fields}}"
+}

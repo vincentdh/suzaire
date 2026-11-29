@@ -1,0 +1,13 @@
+{
+  "new": { "label": "New", "hint": "Spotted, not read in detail yet" },
+  "to_review": { "label": "To review", "hint": "Read in detail, meets the criteria; the user decides" },
+  "to_apply": { "label": "To apply", "hint": "The user wants to apply; cover letter and résumé to prepare" },
+  "ready": { "label": "Ready", "hint": "Cover letter and résumé ready, application not sent yet" },
+  "sent": { "label": "Sent", "hint": "Application sent" },
+  "no_response": { "label": "No response", "hint": "Sent or started, no answer" },
+  "interview": { "label": "Interview", "hint": "Contact or interview obtained" },
+  "declined": { "label": "Declined", "hint": "Explicit rejection from the employer" },
+  "offer": { "label": "Offer received", "hint": "Job offer received" },
+  "rejected_ai": { "label": "Rejected (AI)", "hint": "Rejected by an AI agent: does not meet the criteria (reason in the notes)" },
+  "rejected_human": { "label": "Rejected (human)", "hint": "Rejected by the user (reason in the notes)" }
+}

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { PlusIcon } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useTranslation } from "react-i18next"
 
 import { OfferDialog } from "@/components/offer-dialog"
 import { Button } from "@/components/ui/button"
@@ -15,17 +16,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-const SORTS = [
-  { value: "updated", label: "Recently updated" },
-  { value: "seen", label: "Recently seen" },
-  { value: "salary", label: "Salary" },
-  { value: "employer", label: "Employer (A-Z)" },
-]
+const SORT_VALUES = ["updated", "seen", "salary", "employer"] as const
 
 export function Toolbar() {
+  const { t } = useTranslation()
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
+  const SORTS = SORT_VALUES.map((value) => ({ value, label: t(`sort.${value}`) }))
   const [q, setQ] = React.useState(params.get("q") ?? "")
 
   const push = React.useCallback(
@@ -54,8 +52,8 @@ export function Toolbar() {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search (#number, employer, title, notes, location)"
-        aria-label="Search"
+        placeholder={t("search.placeholder")}
+        aria-label={t("search.label")}
         className="w-full sm:w-72"
       />
       <Select
@@ -63,7 +61,7 @@ export function Toolbar() {
         value={params.get("sort") ?? "updated"}
         onValueChange={(v) => push({ sort: v === "updated" ? null : (v as string) })}
       >
-        <SelectTrigger aria-label="Sort">
+        <SelectTrigger aria-label={t("sort.label")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -79,7 +77,7 @@ export function Toolbar() {
           trigger={
             <Button>
               <PlusIcon />
-              Add an offer
+              {t("addOffer")}
             </Button>
           }
         />

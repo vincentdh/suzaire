@@ -49,6 +49,8 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 3. i18n
 
+**Status: done (track 1a, branch `claude/track-1a-i18n-f3d05a`).** `en`/`fr`, `lang` cookie then `Accept-Language`, no URL prefix; `bun run i18n:check` checks keys.
+
 - i18next, per the upcoming spec.
 - Extract every UI string; dates and amounts formatted with `Intl` using the
   active locale.

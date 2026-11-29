@@ -63,6 +63,7 @@ this app's folder. This project has its own git repository.
 - `components/`: `offer-card.tsx` (card, next-step buttons, context menu),
   `offer-details.tsx` (read-only details dialog), `offer-dialog.tsx` (add and
   edit form), `offer-history.tsx`, `filter-tabs.tsx`, `toolbar.tsx`.
+- `lib/i18n/`: `settings.ts` (locales, resources, `createI18n(lng)`, Accept-Language negotiation; client-safe), `server.ts` (`getLocale()` from the `lang` cookie then `Accept-Language`, `getI18n()`: a fresh i18next instance per request, no global state), `errors.ts` (`translateError` by code). `components/i18n-provider.tsx` gives client components `useTranslation`; `components/language-switcher.tsx` sets the cookie. `locales/{lng}/{common,offers,statuses,errors,history}.json`; `STATUSES` labels in `lib/constants.ts` stay English for the MCP server only.
 - `mcp/server.ts`: the stdio MCP server.
 - `scripts/seed.ts`: initial import from `data/seed.json`
   (`node scripts/seed.ts`; refuses to overwrite a non-empty database without
@@ -183,7 +184,7 @@ The server is registered in `.mcp.json` (here, and in the parent workspace's
 
 ## Guidelines
 
-- UI, MCP descriptions and system-written history in English.
+- UI strings go through i18next (`en` and `fr`, `en` fallback): never hard-code displayed text; add the key to both `locales/{en,fr}/*.json` and run `bun run i18n:check`. MCP descriptions stay in English. History events are stored as `kind` + `data` and rendered through `history` keys. Dates and amounts use `Intl` with the active locale. French is Québec French (offre, candidature, courriel).
 - No authentication yet (single local user, `DEFAULT_USER_ID`). Schema changes
   go through Drizzle migrations.
 - The roadmap is `docs/plan.md` (source of truth, keep it up to date) and
