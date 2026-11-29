@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils"
 import {
   isSent,
   type Offer,
+  type OfferDocument,
   type OfferEvent,
   type StatusCode,
 } from "@/lib/constants.ts"
@@ -161,9 +162,11 @@ function ReasonDialog({
 export function OfferCard({
   offer,
   events,
+  letter,
 }: {
   offer: Offer
   events: OfferEvent[]
+  letter: OfferDocument | null
 }) {
   const { t, i18n } = useTranslation(["offers", "statuses", "errors"])
   const locale = i18n.language
@@ -336,6 +339,7 @@ export function OfferCard({
       <OfferDetails
         offer={offer}
         events={events}
+        letter={letter}
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
       />

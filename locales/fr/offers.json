@@ -71,5 +71,23 @@
     "newNotePlaceholder": "Ex. : relance par courriel, entrevue planifiée…"
   },
   "added": "Offre ajoutée : {{employer}}",
-  "savedToast": "Offre enregistrée"
+  "savedToast": "Offre enregistrée",
+  "letter": {
+    "title": "Lettre de présentation",
+    "none": "Aucune lettre de présentation pour l'instant.",
+    "hint": "PDF, ODT ou DOCX, 10 Mo maximum.",
+    "upload": "Téléverser",
+    "replace": "Remplacer",
+    "download": "Télécharger",
+    "remove": "Retirer",
+    "uploading": "Téléversement…",
+    "uploaded": "Lettre de présentation enregistrée",
+    "removed": "Lettre de présentation retirée",
+    "removeTitle": "Retirer la lettre de présentation ?",
+    "removeDescription": "{{filename}} sera supprimé. Cette action est irréversible.",
+    "cancel": "Annuler",
+    "uploadedOn": "Téléversée le {{date}}",
+    "sizeKb": "{{n}} Ko",
+    "sizeMb": "{{n}} Mo"
+  }
 }

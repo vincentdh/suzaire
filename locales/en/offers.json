@@ -71,5 +71,23 @@
     "newNotePlaceholder": "E.g. followed up by email, interview scheduled…"
   },
   "added": "Offer added: {{employer}}",
-  "savedToast": "Offer saved"
+  "savedToast": "Offer saved",
+  "letter": {
+    "title": "Cover letter",
+    "none": "No cover letter yet.",
+    "hint": "PDF, ODT or DOCX, 10 MB maximum.",
+    "upload": "Upload",
+    "replace": "Replace",
+    "download": "Download",
+    "remove": "Remove",
+    "uploading": "Uploading…",
+    "uploaded": "Cover letter saved",
+    "removed": "Cover letter removed",
+    "removeTitle": "Remove the cover letter?",
+    "removeDescription": "{{filename}} will be deleted. This cannot be undone.",
+    "cancel": "Cancel",
+    "uploadedOn": "Uploaded {{date}}",
+    "sizeKb": "{{n}} KB",
+    "sizeMb": "{{n}} MB"
+  }
 }

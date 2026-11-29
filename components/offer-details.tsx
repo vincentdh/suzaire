@@ -4,6 +4,7 @@ import * as React from "react"
 import { ExternalLinkIcon, PencilIcon, TriangleAlertIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { CoverLetter } from "@/components/cover-letter"
 import { OfferHistory } from "@/components/offer-history"
 import { OfferDialog } from "@/components/offer-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import {
 import {
   isSent,
   type Offer,
+  type OfferDocument,
   type OfferEvent,
 } from "@/lib/constants.ts"
 import { formatDate, formatSalary } from "@/lib/format.ts"
@@ -37,11 +39,13 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export function OfferDetails({
   offer,
   events,
+  letter,
   open,
   onOpenChange,
 }: {
   offer: Offer
   events: OfferEvent[]
+  letter: OfferDocument | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -109,12 +113,15 @@ export function OfferDetails({
           </div>
         )}
 
+        <CoverLetter offerId={offer.id} letter={letter} />
+
         <OfferHistory events={events} />
 
         <DialogFooter>
           <OfferDialog
             offer={offer}
             events={events}
+            letter={letter}
             trigger={
               <Button variant="outline">
                 <PencilIcon />

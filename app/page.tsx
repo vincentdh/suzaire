@@ -8,6 +8,7 @@ import { Toolbar } from "@/components/toolbar"
 import { APPLICATION_STATUSES, OFFER_STATUSES } from "@/lib/constants.ts"
 import { getI18n } from "@/lib/i18n/server.ts"
 import { chipColor } from "@/lib/status-colors.ts"
+import { listCoverLetters } from "@/lib/documents.ts"
 import { getCtx } from "@/lib/request-context.ts"
 import {
   isStatus,
@@ -68,6 +69,10 @@ export default async function Page({
   const ctx = await getCtx()
   const offers = await listOffers(ctx, filters)
   const events = await listEventsByOffer(
+    ctx,
+    offers.map((o) => o.id)
+  )
+  const letters = await listCoverLetters(
     ctx,
     offers.map((o) => o.id)
   )
@@ -171,6 +176,7 @@ export default async function Page({
                   key={offer.id}
                   offer={offer}
                   events={events[offer.id]}
+                  letter={letters[offer.id] ?? null}
                 />
               ))}
             </section>

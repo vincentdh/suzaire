@@ -30,6 +30,10 @@ export function OfferHistory({ events }: { events: OfferEvent[] }) {
         return t("history:sent_set", { date: formatDate(e.data.date, locale) })
       case "sent_cleared":
         return t("history:sent_cleared")
+      case "letter_added":
+      case "letter_replaced":
+      case "letter_removed":
+        return t(`history:${e.kind}`, { filename: e.data.filename })
       case "fields":
         return t("history:fields", {
           fields: e.data.fields

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 
 import { saveOfferAction } from "@/app/actions"
+import { CoverLetter } from "@/components/cover-letter"
 import { OfferHistory } from "@/components/offer-history"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +34,7 @@ import {
   WORK_MODES,
   isSent,
   type Offer,
+  type OfferDocument,
   type OfferEvent,
 } from "@/lib/constants.ts"
 
@@ -104,10 +106,12 @@ function ChoiceField({
 export function OfferDialog({
   offer,
   events = [],
+  letter = null,
   trigger,
 }: {
   offer?: Offer
   events?: OfferEvent[]
+  letter?: OfferDocument | null
   trigger: React.ReactElement
 }) {
   const { t } = useTranslation(["offers", "statuses", "common", "errors"])
@@ -259,6 +263,8 @@ export function OfferDialog({
             />
           </Field>
         </form>
+
+        {offer && <CoverLetter offerId={offer.id} letter={letter} />}
 
         <OfferHistory events={events} />
 
