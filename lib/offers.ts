@@ -1,6 +1,7 @@
-import { getDb } from "./db.ts"
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm"
 
 // Shared by Next.js and the MCP server: relative imports with .ts, erasable TS only.
+// Every function takes a context first and only sees the offers of `ctx.userId`.
 
 import {
   STATUSES,
@@ -12,10 +13,23 @@ import {
   isStatus,
   isSent,
 } from "./constants.ts"
-import type { Actor, StatusCode, WorkMode, Language, Offer, OfferEvent } from "./constants.ts"
+import type {
+  Actor,
+  EventPayload,
+  StatusCode,
+  WorkMode,
+  Language,
+  Offer,
+  OfferEvent,
+} from "./constants.ts"
+import type { Ctx } from "./context.ts"
+import { OfferError } from "./errors.ts"
+import { offerEvents, offers } from "./schema.ts"
 
 export { STATUSES, STATUS_CODES, SENT_STATUSES, WORK_MODES, LANGUAGES, statusLabel, isStatus, isSent }
 export type { Actor, StatusCode, WorkMode, Language, Offer, OfferEvent }
+export { OfferError } from "./errors.ts"
+export type { Ctx, Db } from "./context.ts"
 
 export type OfferInput = Partial<Omit<Offer, "id">> & { employer: string }
 export type OfferPatch = Partial<Omit<Offer, "id">>
@@ -41,13 +55,23 @@ const FIELDS = [
 ] as const
 type Field = (typeof FIELDS)[number]
 
-// Local time (not UTC): YYYY-MM-DD and YYYY-MM-DD HH:MM:SS.
-function local(d = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+// Dates and times in the context's time zone: YYYY-MM-DD and YYYY-MM-DD HH:MM:SS.
+function local(timeZone: string, d = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d)
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`
 }
-const today = () => local().slice(0, 10)
-const now = () => local()
+const today = (ctx: Ctx) => local(ctx.timeZone).slice(0, 10)
+const now = (ctx: Ctx) => local(ctx.timeZone)
 
 function clean(value: unknown): string | number | null {
   if (value === undefined || value === null) return null
@@ -59,9 +83,15 @@ function clean(value: unknown): string | number | null {
   return String(value)
 }
 
-// node:sqlite returns null-prototype rows; React Server Components need plain objects.
-function toOffer(row: Record<string, unknown>): Offer {
-  return { ...row } as unknown as Offer
+// Plain object without the owner column (React Server Components need plain objects).
+function toOffer(row: typeof offers.$inferSelect): Offer {
+  const offer: Partial<typeof offers.$inferSelect> = { ...row }
+  delete offer.user_id
+  return offer as Offer
+}
+
+function toEvent(row: typeof offerEvents.$inferSelect): OfferEvent {
+  return { ...row } as unknown as OfferEvent
 }
 
 export type ListFilters = {
@@ -73,98 +103,120 @@ export type ListFilters = {
   blocked?: boolean
 }
 
-export function listOffers(filters: ListFilters = {}): Offer[] {
-  const where: string[] = []
-  const params: (string | number)[] = []
+const hasBlocker = sql`coalesce(${offers.blocker}, '') <> ''`
+
+export async function listOffers(ctx: Ctx, filters: ListFilters = {}): Promise<Offer[]> {
+  const where: (SQL | undefined)[] = [eq(offers.user_id, ctx.userId)]
   const statuses = filters.status
     ? Array.isArray(filters.status)
       ? filters.status
       : [filters.status]
     : []
-  if (statuses.length) {
-    where.push(`status IN (${statuses.map(() => "?").join(", ")})`)
-    params.push(...statuses)
-  }
+  if (statuses.length) where.push(inArray(offers.status, statuses))
   if (filters.blocked !== undefined) {
-    where.push(filters.blocked ? "coalesce(blocker, '') <> ''" : "coalesce(blocker, '') = ''")
+    where.push(filters.blocked ? hasBlocker : sql`coalesce(${offers.blocker}, '') = ''`)
   }
   const idMatch = filters.q?.trim().match(/^#(\d+)$/)
   if (idMatch) {
     // "#12" finds offer 12 only.
-    where.push("id = ?")
-    params.push(Number(idMatch[1]))
+    where.push(eq(offers.id, Number(idMatch[1])))
   } else if (filters.q?.trim()) {
     const like = `%${filters.q.trim().toLowerCase()}%`
     where.push(
-      "(lower(employer) LIKE ? OR lower(title) LIKE ? OR lower(notes) LIKE ? OR lower(coalesce(location, '')) LIKE ? OR lower(coalesce(blocker, '')) LIKE ?)"
+      or(
+        sql`lower(${offers.employer}) LIKE ${like}`,
+        sql`lower(${offers.title}) LIKE ${like}`,
+        sql`lower(${offers.notes}) LIKE ${like}`,
+        sql`lower(coalesce(${offers.location}, '')) LIKE ${like}`,
+        sql`lower(coalesce(${offers.blocker}, '')) LIKE ${like}`
+      )
     )
-    params.push(like, like, like, like, like)
   }
   const order = {
-    updated: "updated_at DESC, id DESC",
-    seen: "coalesce(seen_at, '') DESC, id DESC",
-    salary: "coalesce(salary_max, salary_min, -1) DESC, id DESC",
-    employer: "lower(employer) ASC, id ASC",
+    updated: [desc(offers.updated_at), desc(offers.id)],
+    seen: [desc(sql`coalesce(${offers.seen_at}, '')`), desc(offers.id)],
+    salary: [desc(sql`coalesce(${offers.salary_max}, ${offers.salary_min}, -1)`), desc(offers.id)],
+    employer: [asc(sql`lower(${offers.employer})`), asc(offers.id)],
   }[filters.sort ?? "updated"]
-  let sql = `SELECT * FROM offers${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${order}`
-  if (filters.limit) {
-    sql += " LIMIT ?"
-    params.push(filters.limit)
-  }
-  return getDb()
-    .prepare(sql)
-    .all(...params)
-    .map((r) => toOffer(r as Record<string, unknown>))
+  const rows = await ctx.db
+    .select()
+    .from(offers)
+    .where(and(...where))
+    .orderBy(...order)
+    .limit(filters.limit ?? -1)
+  return rows.map(toOffer)
 }
 
-export function statusCounts(): Record<StatusCode, number> {
+export async function statusCounts(ctx: Ctx): Promise<Record<StatusCode, number>> {
   const counts = Object.fromEntries(STATUSES.map((s) => [s.code, 0])) as Record<StatusCode, number>
-  for (const row of getDb().prepare("SELECT status, count(*) AS n FROM offers GROUP BY status").all()) {
-    const { status, n } = row as { status: string; n: number }
-    if (isStatus(status)) counts[status] += n
+  const rows = await ctx.db
+    .select({ status: offers.status, n: sql<number>`count(*)` })
+    .from(offers)
+    .where(eq(offers.user_id, ctx.userId))
+    .groupBy(offers.status)
+  for (const { status, n } of rows) {
+    if (isStatus(status)) counts[status] += Number(n)
   }
   return counts
 }
 
-export function countBlocked(): number {
-  const row = getDb().prepare("SELECT count(*) AS n FROM offers WHERE coalesce(blocker, '') <> ''").get() as { n: number }
-  return row.n
+export async function countBlocked(ctx: Ctx): Promise<number> {
+  const [row] = await ctx.db
+    .select({ n: sql<number>`count(*)` })
+    .from(offers)
+    .where(and(eq(offers.user_id, ctx.userId), hasBlocker))
+  return Number(row.n)
 }
 
-export function getOffer(id: number): Offer | null {
-  const row = getDb().prepare("SELECT * FROM offers WHERE id = ?").get(id)
-  return row ? toOffer(row as Record<string, unknown>) : null
+export async function getOffer(ctx: Ctx, id: number): Promise<Offer | null> {
+  const [row] = await ctx.db
+    .select()
+    .from(offers)
+    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+  return row ? toOffer(row) : null
 }
 
-export function listEvents(offerId: number): OfferEvent[] {
-  return getDb()
-    .prepare("SELECT * FROM offer_events WHERE offer_id = ? ORDER BY at ASC, id ASC")
-    .all(offerId)
-    .map((r) => ({ ...r }) as unknown as OfferEvent)
+/** History of one offer, oldest first. Empty when the offer is not the user's. */
+export async function listEvents(ctx: Ctx, offerId: number): Promise<OfferEvent[]> {
+  return (await listEventsByOffer(ctx, [offerId]))[offerId] ?? []
 }
 
-// Who writes the history: the MCP server sets "ai" once at startup; the web UI stays "human".
-let actor: Actor = "human"
-export function setActor(value: Actor) {
-  actor = value
+/** History of several offers in one query: { [offerId]: events, oldest first }. */
+export async function listEventsByOffer(
+  ctx: Ctx,
+  offerIds: number[]
+): Promise<Record<number, OfferEvent[]>> {
+  const result: Record<number, OfferEvent[]> = {}
+  for (const id of offerIds) result[id] = []
+  if (!offerIds.length) return result
+  const rows = await ctx.db
+    .select({ event: offerEvents })
+    .from(offerEvents)
+    .innerJoin(offers, eq(offerEvents.offer_id, offers.id))
+    .where(and(eq(offers.user_id, ctx.userId), inArray(offerEvents.offer_id, offerIds)))
+    .orderBy(asc(offerEvents.at), asc(offerEvents.id))
+  for (const { event } of rows) result[event.offer_id].push(toEvent(event))
+  return result
 }
 
-function addEvent(offerId: number, kind: OfferEvent["kind"], body: string, at = now()) {
-  getDb()
-    .prepare("INSERT INTO offer_events (offer_id, at, kind, body, actor) VALUES (?, ?, ?, ?, ?)")
-    .run(offerId, at, kind, body, actor)
+// Not atomic: D1 has no interactive transactions. A failed insert leaves a gap in the history.
+async function addEvents(ctx: Ctx, offerId: number, events: EventPayload[], at = now(ctx)) {
+  if (!events.length) return
+  await ctx.db
+    .insert(offerEvents)
+    .values(events.map((e) => ({ offer_id: offerId, at, kind: e.kind, data: e.data, actor: ctx.actor })))
 }
 
 function validate(data: OfferPatch) {
   if (data.status !== undefined && !isStatus(data.status)) {
-    throw new Error(`Unknown status: ${data.status}`)
+    throw new OfferError("unknown_status", { status: String(data.status) })
   }
   if (data.employer !== undefined && !String(data.employer).trim()) {
-    throw new Error("The employer is required.")
+    throw new OfferError("employer_required")
   }
 }
 
-export function createOffer(input: OfferInput): Offer {
+export async function createOffer(ctx: Ctx, input: OfferInput): Promise<Offer> {
   validate(input)
   const values: Record<Field, string | number | null> = {
     employer: clean(input.employer),
@@ -179,31 +231,29 @@ export function createOffer(input: OfferInput): Offer {
     salary_max: clean(input.salary_max),
     status: clean(input.status) ?? "new",
     // An explicit null (e.g. from the seed) means "unknown date".
-    seen_at: "seen_at" in input ? clean(input.seen_at) : today(),
-    updated_at: clean(input.updated_at) ?? today(),
+    seen_at: "seen_at" in input ? clean(input.seen_at) : today(ctx),
+    updated_at: clean(input.updated_at) ?? today(ctx),
     folder: clean(input.folder),
     notes: clean(input.notes) ?? "",
     blocker: clean(input.blocker),
     sent_at: clean(input.sent_at),
   }
-  const result = getDb()
-    .prepare(
-      `INSERT INTO offers (${FIELDS.join(", ")}) VALUES (${FIELDS.map(() => "?").join(", ")})`
-    )
-    .run(...FIELDS.map((f) => values[f]))
-  const id = Number(result.lastInsertRowid)
-  addEvent(id, "created", `Added with status "${statusLabel(String(values.status))}"`)
-  return getOffer(id)!
+  const [row] = await ctx.db
+    .insert(offers)
+    .values({ ...values, user_id: ctx.userId } as typeof offers.$inferInsert)
+    .returning()
+  await addEvents(ctx, row.id, [{ kind: "created", data: { status: values.status as StatusCode } }])
+  return toOffer(row)
 }
 
-export function updateOffer(id: number, patch: OfferPatch): Offer {
-  const current = getOffer(id)
-  if (!current) throw new Error(`Offer not found: ${id}`)
+export async function updateOffer(ctx: Ctx, id: number, patch: OfferPatch): Promise<Offer> {
+  const current = await getOffer(ctx, id)
+  if (!current) throw new OfferError("offer_not_found", { id })
   validate(patch)
   // Moving to "Sent" without a date: the application was sent today.
   if (patch.status === "sent" && current.status !== "sent") {
     const date = "sent_at" in patch ? clean(patch.sent_at) : current.sent_at
-    if (!date) patch = { ...patch, sent_at: today() }
+    if (!date) patch = { ...patch, sent_at: today(ctx) }
   }
   const changed: Field[] = []
   const values: (string | number | null)[] = []
@@ -216,47 +266,67 @@ export function updateOffer(id: number, patch: OfferPatch): Offer {
     values.push(value)
   }
   if (!changed.length) return current
-  const updatedAt = clean(patch.updated_at) ?? today()
-  getDb()
-    .prepare(
-      `UPDATE offers SET ${changed.map((f) => `${f} = ?`).join(", ")}, updated_at = ? WHERE id = ?`
-    )
-    .run(...values, updatedAt, id)
+  const updatedAt = String(clean(patch.updated_at) ?? today(ctx))
+  const set = Object.fromEntries(changed.map((f, i) => [f, values[i]])) as Partial<typeof offers.$inferInsert>
+  await ctx.db
+    .update(offers)
+    .set({ ...set, updated_at: updatedAt })
+    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+  const events: EventPayload[] = []
   if (changed.includes("blocker")) {
     const blocker = values[changed.indexOf("blocker")]
-    addEvent(id, "edit", blocker ? `Blocker: ${blocker}` : "Blocker lifted")
+    events.push(
+      blocker
+        ? { kind: "blocker_set", data: { blocker: String(blocker) } }
+        : { kind: "blocker_lifted", data: {} }
+    )
   }
   if (changed.includes("status")) {
-    addEvent(id, "status", `${statusLabel(current.status)} → ${statusLabel(String(patch.status))}`)
+    events.push({ kind: "status", data: { from: current.status, to: patch.status as StatusCode } })
   }
   if (changed.includes("sent_at")) {
     const sentAt = values[changed.indexOf("sent_at")]
-    addEvent(id, "edit", sentAt ? `Sent on ${sentAt}` : "Sent date cleared")
+    events.push(
+      sentAt ? { kind: "sent_set", data: { date: String(sentAt) } } : { kind: "sent_cleared", data: {} }
+    )
   }
   const others = changed.filter((f) => f !== "status" && f !== "blocker" && f !== "sent_at")
-  if (others.length) addEvent(id, "edit", `Fields changed: ${others.join(", ")}`)
-  return getOffer(id)!
+  if (others.length) events.push({ kind: "fields", data: { fields: others } })
+  await addEvents(ctx, id, events)
+  return (await getOffer(ctx, id))!
 }
 
-export function setStatus(id: number, status: StatusCode, note?: string): Offer {
-  const offer = updateOffer(id, { status })
-  if (note?.trim()) addNote(id, note)
+/** Change the status; `reason` (why it was rejected, declined, ...) is added to the history. */
+export async function setStatus(
+  ctx: Ctx,
+  id: number,
+  status: StatusCode,
+  reason?: string
+): Promise<Offer> {
+  const offer = await updateOffer(ctx, id, { status })
+  if (reason?.trim()) await addEvents(ctx, id, [{ kind: "reason", data: { body: reason.trim() } }])
   return offer
 }
 
-export function addNote(id: number, body: string): OfferEvent[] {
-  if (!getOffer(id)) throw new Error(`Offer not found: ${id}`)
-  if (!body.trim()) throw new Error("The note is empty.")
-  addEvent(id, "note", body.trim())
-  getDb().prepare("UPDATE offers SET updated_at = ? WHERE id = ?").run(today(), id)
-  return listEvents(id)
+export async function addNote(ctx: Ctx, id: number, body: string): Promise<OfferEvent[]> {
+  if (!(await getOffer(ctx, id))) throw new OfferError("offer_not_found", { id })
+  if (!body.trim()) throw new OfferError("note_empty")
+  await addEvents(ctx, id, [{ kind: "note", data: { body: body.trim() } }])
+  await ctx.db
+    .update(offers)
+    .set({ updated_at: today(ctx) })
+    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+  return listEvents(ctx, id)
 }
 
-export function deleteOffer(id: number): void {
-  getDb().prepare("DELETE FROM offers WHERE id = ?").run(id)
+export async function deleteOffer(ctx: Ctx, id: number): Promise<void> {
+  await ctx.db.delete(offers).where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
 }
 
-export function countOffers(): number {
-  const row = getDb().prepare("SELECT count(*) AS n FROM offers").get() as { n: number }
-  return row.n
+export async function countOffers(ctx: Ctx): Promise<number> {
+  const [row] = await ctx.db
+    .select({ n: sql<number>`count(*)` })
+    .from(offers)
+    .where(eq(offers.user_id, ctx.userId))
+  return Number(row.n)
 }

@@ -1,0 +1,8 @@
+import { defineConfig } from "drizzle-kit"
+
+// Migrations are generated here and applied with `wrangler d1 migrations apply`.
+export default defineConfig({
+  dialect: "sqlite",
+  schema: "./lib/schema.ts",
+  out: "./drizzle",
+})

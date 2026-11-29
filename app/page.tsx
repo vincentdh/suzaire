@@ -7,9 +7,10 @@ import { OfferCard } from "@/components/offer-card"
 import { Toolbar } from "@/components/toolbar"
 import { APPLICATION_STATUSES, OFFER_STATUSES } from "@/lib/constants.ts"
 import { chipColor } from "@/lib/status-colors.ts"
+import { getCtx } from "@/lib/request-context.ts"
 import {
   isStatus,
-  listEvents,
+  listEventsByOffer,
   listOffers,
   statusCounts,
   statusLabel,
@@ -63,14 +64,18 @@ export default async function Page({
     status: statuses.length ? statuses : [...GROUPS[tab]],
     blocked: (blockedOnly && tab === "applications") || undefined,
   }
-  const offers = listOffers(filters)
-  const counts = statusCounts()
+  const ctx = await getCtx()
+  const offers = await listOffers(ctx, filters)
+  const events = await listEventsByOffer(
+    ctx,
+    offers.map((o) => o.id)
+  )
+  const counts = await statusCounts(ctx)
   const sum = (list: readonly StatusCode[]) =>
     list.reduce((n, s) => n + counts[s], 0)
-  const blockedCount = listOffers({
-    status: [...APPLICATION_STATUSES],
-    blocked: true,
-  }).length
+  const blockedCount = (
+    await listOffers(ctx, { status: [...APPLICATION_STATUSES], blocked: true })
+  ).length
 
   const href = (tabValue: TabValue, values: string[] = []) => {
     const next = new URLSearchParams()
@@ -164,7 +169,7 @@ export default async function Page({
                 <OfferCard
                   key={offer.id}
                   offer={offer}
-                  events={listEvents(offer.id)}
+                  events={events[offer.id]}
                 />
               ))}
             </section>

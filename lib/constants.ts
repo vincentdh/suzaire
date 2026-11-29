@@ -78,14 +78,34 @@ export type Offer = {
   sent_at: string | null
 }
 
+/**
+ * Structured history events: `kind` plus a `data` payload, never rendered text.
+ * The UI renders them with `describeEvent` (lib/format.ts), later through i18n keys.
+ */
+export type EventPayload =
+  | { kind: "created"; data: { status: StatusCode } }
+  | { kind: "status"; data: { from: StatusCode; to: StatusCode } }
+  | { kind: "note"; data: { body: string } }
+  /** Why a status change happened (reject, declined). */
+  | { kind: "reason"; data: { body: string } }
+  | { kind: "blocker_set"; data: { blocker: string } }
+  | { kind: "blocker_lifted"; data: Record<string, never> }
+  | { kind: "sent_set"; data: { date: string } }
+  | { kind: "sent_cleared"; data: Record<string, never> }
+  /** Other fields edited; `fields` are column names (employer, notes, ...). */
+  | { kind: "fields"; data: { fields: string[] } }
+  /** Event written before structured events existed: rendered text kept as is. */
+  | { kind: "legacy"; data: { body: string } }
+
+export type EventKind = EventPayload["kind"]
+export type EventData = EventPayload["data"]
+
 export type OfferEvent = {
   id: number
   offer_id: number
   at: string
-  kind: "created" | "status" | "note" | "edit"
-  body: string
   /** Who did it: "ai" through the MCP server, "human" through the web UI; null for older events. */
   actor: Actor | null
-}
+} & EventPayload
 
 export type Actor = "human" | "ai"

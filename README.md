@@ -28,7 +28,7 @@ changes made by an agent are marked "AI".
 
 - [Next.js](https://nextjs.org) 16 (App Router) and React 19
 - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com)
-- SQLite through Node's built-in `node:sqlite`, no native dependency
+- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle; local emulation, no deploy yet
 - [Model Context Protocol](https://modelcontextprotocol.io) TypeScript SDK
 - [Bun](https://bun.sh) as the package manager; Node 24 or later to run it
 
@@ -36,6 +36,7 @@ changes made by an agent are marked "AI".
 
 ```bash
 bun install
+bun run db:migrate   # create the local D1 database
 bun run dev
 ```
 

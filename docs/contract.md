@@ -1,0 +1,89 @@
+# Contract frozen by wave 0
+
+What the parallel tracks (wave 1) code against. The code is the reference
+(`lib/context.ts`, `lib/schema.ts`, `lib/errors.ts`, `lib/constants.ts`,
+`lib/offers.ts`); this file says what must not change without going back to the
+main session.
+
+## Context
+
+```ts
+type Ctx = { db: Db; userId: string; actor: "human" | "ai"; timeZone: string }
+```
+
+- `db`: async Drizzle SQLite database (D1 on a Worker; `nodeDb()` over
+  `node:sqlite` in scripts and the stdio MCP server only).
+- `userId`: owner of the data. Every query filters on it. `DEFAULT_USER_ID`
+  (`"local"`) until Better Auth (track 1c) provides real ids.
+- `actor`: who writes the history. `"human"` for the web UI, `"ai"` for MCP.
+- `timeZone`: IANA name (default `America/Toronto`); dates are not UTC.
+- Web UI: `getCtx()` in `lib/request-context.ts` builds it per request from the
+  `DB` binding. Track 1c changes `userId` there. Track 1b builds its own `Ctx`
+  per MCP call (`actor: "ai"`).
+- No `getDb()` singleton, no global `setActor`.
+
+## Schema (`lib/schema.ts`)
+
+- `offers`: previous columns plus `user_id TEXT NOT NULL`. Index
+  `(user_id, status)`. Property names are the column names (snake_case).
+- `offer_events`: `id`, `offer_id` (cascade), `at`, `kind`, `data` (JSON),
+  `actor` (`human` | `ai` | null). No `body` column.
+- Migrations: `bun run db:generate` writes SQL to `drizzle/`;
+  `bun run db:migrate` applies it to the local D1. Track 1c adds its auth
+  tables in a **separate** schema file (`lib/auth-schema.ts`) and its own
+  migration; do not edit `lib/schema.ts` tables.
+
+## Library (`lib/offers.ts`)
+
+All async, `ctx` first: `listOffers`, `statusCounts`, `countBlocked`,
+`getOffer`, `listEvents`, `listEventsByOffer(ctx, ids)`, `createOffer`,
+`updateOffer`, `setStatus(ctx, id, status, reason?)`, `addNote`, `deleteOffer`,
+`countOffers`. A function never returns another user's data; for an offer that
+is not the user's, `getOffer` returns `null` and writes throw `offer_not_found`.
+Writes are not atomic across the offer and its events (D1 has no interactive
+transactions).
+
+## Errors (`lib/errors.ts`)
+
+`OfferError` carries `code` and `params`. Codes: `offer_not_found {id}`,
+`employer_required`, `unknown_status {status}`, `note_empty`, `salary_invalid`.
+`errorMessage(code, params)` gives the English default; Server Actions return
+`{ ok: false, error, code, params }`; the UI translates by `code`. MCP tools
+return the English message.
+
+## History events (`lib/constants.ts`)
+
+`OfferEvent = { id, offer_id, at, actor } & EventPayload` where the payload is
+`kind` + `data`:
+
+| kind | data |
+| --- | --- |
+| `created` | `{ status }` |
+| `status` | `{ from, to }` |
+| `note` | `{ body }` (user or AI note) |
+| `reason` | `{ body }` (why it was rejected or declined) |
+| `blocker_set` | `{ blocker }` |
+| `blocker_lifted` | `{}` |
+| `sent_set` | `{ date }` |
+| `sent_cleared` | `{}` |
+| `fields` | `{ fields: string[] }` |
+| `legacy` | `{ body }` (text of an event from before this contract) |
+
+Rendering: `describeEvent` in `lib/format.ts` (English). Track 1a replaces it
+with translation keys; do not change the payloads.
+
+## Migration of existing data (track 1d)
+
+The old `data/suzaire.db` has `offer_events(kind IN created|status|note|edit,
+body)` and no `user_id`. The script copies offers with `user_id = "local"` and
+converts events: `Added with status "X"` to `created`, `A → B` to `status`
+(labels back to codes), `Blocker: …` / `Blocker lifted`, `Sent on …` /
+`Sent date cleared`, `Fields changed: …`, `Reason: …`; plain `note` stays
+`note`; anything it cannot parse becomes `legacy`.
+
+## Rules for tracks
+
+- Shared code (`lib/`, `mcp/`) keeps relative `.ts` imports and erasable
+  TypeScript; Worker-only code may use `@/`.
+- Node-only code is `lib/node-db.ts` (and scripts). Never import it from the app.
+- `bun run typecheck` and `bun run lint` pass before a track is done.

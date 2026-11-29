@@ -2,6 +2,7 @@ import { BotIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import type { OfferEvent } from "@/lib/constants.ts"
+import { describeEvent } from "@/lib/format.ts"
 
 /** An offer's history, oldest first; events done through the MCP get an "AI" badge. */
 export function OfferHistory({ events }: { events: OfferEvent[] }) {
@@ -19,7 +20,7 @@ export function OfferHistory({ events }: { events: OfferEvent[] }) {
                 AI
               </Badge>
             )}
-            <span>— {e.body}</span>
+            <span>— {describeEvent(e)}</span>
           </li>
         ))}
       </ol>

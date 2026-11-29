@@ -8,9 +8,11 @@ import { z } from "zod"
 process.env.SUZAIRE_ROOT ??= path.resolve(import.meta.dirname, "..")
 
 const offers = await import("../lib/offers.ts")
+const { nodeCtx } = await import("../lib/node-db.ts")
 const { STATUS_CODES, STATUSES } = offers
 // Everything this server writes to the history is flagged as done by an AI agent.
-offers.setActor("ai")
+// Transitional: opens the local D1 file until the HTTP route replaces this server (step 4).
+const ctx = nodeCtx("ai")
 
 const statusEnum = z.enum(STATUS_CODES)
 const statusHelp = STATUSES.map((s) => `${s.code} = ${s.label} (${s.hint})`).join("; ")
@@ -72,8 +74,8 @@ server.registerTool(
   },
   async (args) => {
     try {
-      const rows = offers.listOffers(args)
-      return json({ count: rows.length, counts_by_status: offers.statusCounts(), offers: rows })
+      const rows = await offers.listOffers(ctx, args)
+      return json({ count: rows.length, counts_by_status: await offers.statusCounts(ctx), offers: rows })
     } catch (e) {
       return fail(e)
     }
@@ -88,9 +90,9 @@ server.registerTool(
     inputSchema: { id: z.number().int() },
   },
   async ({ id }) => {
-    const offer = offers.getOffer(id)
+    const offer = await offers.getOffer(ctx, id)
     if (!offer) return fail(`Offer not found: ${id}`)
-    return json({ ...offer, events: offers.listEvents(id) })
+    return json({ ...offer, events: await offers.listEvents(ctx, id) })
   }
 )
 
@@ -104,7 +106,7 @@ server.registerTool(
   },
   async (args) => {
     try {
-      return json(offers.createOffer(args))
+      return json(await offers.createOffer(ctx, args))
     } catch (e) {
       return fail(e)
     }
@@ -127,9 +129,9 @@ server.registerTool(
   },
   async ({ id, note, ...patch }) => {
     try {
-      const offer = offers.updateOffer(id, patch)
-      if (note?.trim()) offers.addNote(id, note)
-      return json({ ...offer, events: offers.listEvents(id) })
+      const offer = await offers.updateOffer(ctx, id, patch)
+      if (note?.trim()) await offers.addNote(ctx, id, note)
+      return json({ ...offer, events: await offers.listEvents(ctx, id) })
     } catch (e) {
       return fail(e)
     }
@@ -145,7 +147,7 @@ server.registerTool(
   },
   async ({ id, body }) => {
     try {
-      return json(offers.addNote(id, body))
+      return json(await offers.addNote(ctx, id, body))
     } catch (e) {
       return fail(e)
     }

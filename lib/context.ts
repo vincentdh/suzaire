@@ -1,0 +1,25 @@
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core"
+
+import type { Actor } from "./constants.ts"
+import type * as schema from "./schema.ts"
+
+// Shared by Next.js and the MCP server: relative imports with .ts, erasable TS only.
+
+/** Any async Drizzle SQLite database: D1 on Workers, or the node:sqlite proxy in scripts. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Db = BaseSQLiteDatabase<"async", any, typeof schema>
+
+/** Everything a `lib/offers.ts` function needs. Built once per request (or per MCP call). */
+export type Ctx = {
+  db: Db
+  /** Owner of the data: every query is filtered on it. */
+  userId: string
+  /** Who writes the history: "human" for the web UI, "ai" for the MCP server. */
+  actor: Actor
+  /** IANA time zone used for dates and times ("today", event timestamps). */
+  timeZone: string
+}
+
+/** The single user until Better Auth (step 5) replaces it with real accounts. */
+export const DEFAULT_USER_ID = "local"
+export const DEFAULT_TIME_ZONE = "America/Toronto"

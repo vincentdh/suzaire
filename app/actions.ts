@@ -2,6 +2,9 @@
 
 import { refresh } from "next/cache"
 
+import type { Ctx } from "@/lib/context.ts"
+import { getCtx } from "@/lib/request-context.ts"
+import { OfferError, errorMessage, type ErrorCode, type ErrorParams } from "@/lib/errors.ts"
 import {
   addNote,
   createOffer,
@@ -11,7 +14,10 @@ import {
   type OfferPatch,
 } from "@/lib/offers.ts"
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; error: string }
+/** Failures carry the library error code so the UI can translate them; `error` is the English default. */
+export type ActionResult =
+  | { ok: true; message?: string }
+  | { ok: false; error: string; code?: ErrorCode; params?: ErrorParams }
 
 const TEXT_FIELDS = [
   "employer",
@@ -40,48 +46,51 @@ function readForm(form: FormData): OfferPatch {
     const raw = String(form.get(field) ?? "").replace(/[\s$,]/g, "")
     data[field] = raw === "" ? null : Number(raw)
     if (data[field] !== null && !Number.isFinite(data[field])) {
-      throw new Error("The salary must be a number.")
+      throw new OfferError("salary_invalid")
     }
   }
   return data as OfferPatch
 }
 
-async function run(fn: () => string | void): Promise<ActionResult> {
+async function run(fn: (ctx: Ctx) => Promise<string | void>): Promise<ActionResult> {
   try {
-    const message = fn() ?? undefined
+    const message = (await fn(await getCtx())) ?? undefined
     refresh()
     return { ok: true, message }
   } catch (e) {
+    if (e instanceof OfferError) {
+      return { ok: false, error: errorMessage(e.code, e.params), code: e.code, params: e.params }
+    }
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
 }
 
 export async function saveOfferAction(id: number | null, form: FormData): Promise<ActionResult> {
-  return run(() => {
+  return run(async (ctx) => {
     const data = readForm(form)
     const note = String(form.get("new_note") ?? "").trim()
     if (id === null) {
-      const offer = createOffer({ ...data, employer: data.employer ?? "" })
-      if (note) addNote(offer.id, note)
+      const offer = await createOffer(ctx, { ...data, employer: data.employer ?? "" })
+      if (note) await addNote(ctx, offer.id, note)
       return `Offer added: ${offer.employer}`
     }
-    updateOffer(id, data)
-    if (note) addNote(id, note)
+    await updateOffer(ctx, id, data)
+    if (note) await addNote(ctx, id, note)
     return "Offer saved"
   })
 }
 
 /** Change the status; `reason` (e.g. why it was rejected) is added to the history. */
 export async function setStatusAction(id: number, status: string, reason?: string): Promise<ActionResult> {
-  return run(() => {
-    if (!isStatus(status)) throw new Error(`Unknown status: ${status}`)
-    setStatus(id, status, reason?.trim() ? `Reason: ${reason.trim()}` : undefined)
+  return run(async (ctx) => {
+    if (!isStatus(status)) throw new OfferError("unknown_status", { status })
+    await setStatus(ctx, id, status, reason)
   })
 }
 
 /** "Sent!" button: status Sent, sent today. */
 export async function markSentAction(id: number): Promise<ActionResult> {
-  return run(() => {
-    updateOffer(id, { status: "sent", sent_at: "" })
+  return run(async (ctx) => {
+    await updateOffer(ctx, id, { status: "sent", sent_at: "" })
   })
 }

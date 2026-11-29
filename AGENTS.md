@@ -34,20 +34,27 @@ this app's folder. This project has its own git repository.
   `bunx --bun shadcn@latest add <name>`.
 - Bun as the package manager (`bun install`, `bun run dev`).
 - Node 24 runs the server code.
-- SQLite through the built-in `node:sqlite` module (`DatabaseSync`). No native
-  dependency.
-- MCP server over **stdio only** (no HTTP route), with
-  `@modelcontextprotocol/sdk`. It runs with `node mcp/server.ts`: Node 24 runs
-  TypeScript directly (type stripping).
+- Cloudflare Workers through OpenNext (`@opennextjs/cloudflare`), database
+  Cloudflare D1 (SQLite) through Drizzle. `next dev` gets the `DB` binding from
+  local emulation (`initOpenNextCloudflareForDev`, state in `.wrangler/`).
+  There is no standalone Node mode for the web app. No deploy yet.
+- MCP server over **stdio only** for now (HTTP is track 1b of
+  `docs/plan-multi-agent.md`), with `@modelcontextprotocol/sdk`. It runs with
+  `node mcp/server.ts` (Node 24 type stripping) and opens the local D1 file
+  through `lib/node-db.ts`.
 
 ## Structure
 
-- `lib/db.ts`: opens the database and holds the schema. The
-  default path is `data/suzaire.db`, overridable with `SUZAIRE_DB`.
+- `lib/schema.ts`: Drizzle schema; migrations in `drizzle/` (`bun run
+  db:generate`, then `bun run db:migrate` for the local D1).
+- `lib/context.ts`: the `Ctx` (`db`, `userId`, `actor`, `timeZone`) every
+  library function takes. `lib/request-context.ts` builds it in the web app,
+  `lib/node-db.ts` (Node only: scripts, stdio MCP) over `node:sqlite`.
+  `lib/errors.ts`: error codes. The contract is in `docs/contract.md`.
 - `lib/constants.ts`: statuses, work modes, languages and types. No server
   dependency: with `lib/status-colors.ts` and `lib/format.ts`, the only `lib/`
-  modules client components may import (`lib/offers.ts` loads `node:sqlite`).
-- `lib/offers.ts`: every operation on offers. **Shared code** between Next.js
+  modules client components may import (`lib/offers.ts` loads Drizzle).
+- `lib/offers.ts`: every operation on offers, async, `ctx` first. **Shared code** between Next.js
   and the MCP server: no `@/` alias, relative imports with the `.ts` extension,
   no non-erasable TypeScript syntax (`enum`, `namespace`, parameter
   properties).
@@ -68,7 +75,7 @@ this app's folder. This project has its own git repository.
 Table `offers`: `id`, `employer`, `title`, `url`, `source`, `language`
 (`fr`, `en`), `location`, `work_mode` (`remote`, `hybrid`, `onsite`),
 `job_type`, `salary_min`, `salary_max` (dollars per year), `status`,
-`seen_at`, `updated_at`, `folder`, `notes`, `blocker`, `sent_at`.
+`seen_at`, `updated_at`, `folder`, `notes`, `blocker`, `sent_at`, plus `user_id` (owner, never exposed in `Offer`).
 
 `folder`: free text naming the workspace folder that holds the files for this
 application (cover letter, résumé), if any.
@@ -84,8 +91,8 @@ sent application (`SENT_STATUSES`: `sent`, `no_response`, `interview`,
 `declined`, `offer`). A `ready` card has a "Sent!" button that moves the
 offer to `sent` with today's date.
 
-Table `offer_events`: the history of each offer (creation, status change,
-note, edit), with `offer_id`, `at`, `kind`, `body`, `actor`. `actor` is `ai`
+Table `offer_events`: the history of each offer, with `offer_id`, `at`, `kind`,
+`data` (JSON payload, structured: see `docs/contract.md`), `actor`. `actor` is `ai`
 for everything the MCP server writes (`setActor("ai")` at startup), `human` for
 the web UI, and `null` for events older than this field. The history shows an
 "AI" badge on `ai` events.
@@ -164,18 +171,21 @@ The server is registered in `.mcp.json` (here, and in the parent workspace's
 
 ## Known pitfalls
 
-- `node:sqlite` returns null-prototype objects: spread them into plain objects
-  (`{ ...row }`) before passing them to a client component.
-- Dates and times are local, not UTC.
-- The dev server keeps the database open: restart it after deleting or
-  replacing `data/suzaire.db`, or after a schema change.
+- Dates and times use `ctx.timeZone` (default `America/Toronto`), not the
+  server's clock: a Worker runs in UTC.
+- The local D1 lives in `.wrangler/state`. Restart the dev server after a
+  schema change, then run `bun run db:migrate`. The old `data/suzaire.db` is
+  not read any more (track 1d imports it).
+- D1 has no interactive transactions: an offer write and its events are
+  separate statements.
 - Sessions that already have the MCP server open must reconnect it to see new
   tools or fields.
 
 ## Guidelines
 
 - UI, MCP descriptions and system-written history in English.
-- v0-mvp: no authentication yet, and no migrations: the schema in `lib/db.ts`
-  is created as is (`CREATE TABLE IF NOT EXISTS`). A schema change needs the
-  existing database rebuilt by hand (or a migration system added).
+- No authentication yet (single local user, `DEFAULT_USER_ID`). Schema changes
+  go through Drizzle migrations.
+- The roadmap is `docs/plan.md` (source of truth, keep it up to date) and
+  `docs/plan-multi-agent.md` (how to run it with parallel agents).
 - Run `bun run typecheck` and `bun run lint` before calling a change done.

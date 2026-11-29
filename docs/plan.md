@@ -24,10 +24,14 @@ single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
 
 ### 1. Cloudflare setup
 
+**Status: done (wave 0).** Verified on a Worker with `wrangler dev` against local D1; no deploy.
+
 - Add OpenNext, `wrangler.jsonc`, bindings `DB` (D1) and `DOCS` (R2).
 - Done when: the current app runs on a Worker against D1 (private).
 
 ### 2. Data layer
+
+**Status: mostly done (wave 0); contract in `docs/contract.md`.** Remaining: isolation tests and the SQLite to D1 migration script (track 1d).
 
 - Drizzle schema and versioned migrations (v0-mvp has none: the schema is
   created as is with `CREATE TABLE IF NOT EXISTS`).

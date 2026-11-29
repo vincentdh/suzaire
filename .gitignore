@@ -43,3 +43,9 @@ next-env.d.ts
 /data/*.db
 /data/*.db-*
 /data/seed.json
+
+# cloudflare
+/.open-next/
+/.wrangler/
+/cloudflare-env.d.ts
+.dev.vars*

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795983073530,
+      "tag": "0000_pale_black_bolt",
+      "breakpoints": true
+    }
+  ]
+}
