@@ -38,18 +38,14 @@ this app's folder. This project has its own git repository.
   Cloudflare D1 (SQLite) through Drizzle. `next dev` gets the `DB` binding from
   local emulation (`initOpenNextCloudflareForDev`, state in `.wrangler/`).
   There is no standalone Node mode for the web app. No deploy yet.
-- MCP server over **stdio only** for now (HTTP is track 1b of
-  `docs/plan-multi-agent.md`), with `@modelcontextprotocol/sdk`. It runs with
-  `node mcp/server.ts` (Node 24 type stripping) and opens the local D1 file
-  through `lib/node-db.ts`.
-
-## Structure
-
+- MCP server over **Streamable HTTP** (`app/mcp/route.ts`, stateless, open on
+  localhost only until step 6), with `@modelcontextprotocol/sdk`. It needs the
+  web app running (`bun run dev`, port 3000).
 - `lib/schema.ts`: Drizzle schema; migrations in `drizzle/` (`bun run
   db:generate`, then `bun run db:migrate` for the local D1).
 - `lib/context.ts`: the `Ctx` (`db`, `userId`, `actor`, `timeZone`) every
   library function takes. `lib/request-context.ts` builds it in the web app,
-  `lib/node-db.ts` (Node only: scripts, stdio MCP) over `node:sqlite`.
+  `lib/node-db.ts` (Node only: scripts) over `node:sqlite`.
   `lib/errors.ts`: error codes. The contract is in `docs/contract.md`.
 - `lib/constants.ts`: statuses, work modes, languages and types. No server
   dependency: with `lib/status-colors.ts` and `lib/format.ts`, the only `lib/`
@@ -63,7 +59,10 @@ this app's folder. This project has its own git repository.
 - `components/`: `offer-card.tsx` (card, next-step buttons, context menu),
   `offer-details.tsx` (read-only details dialog), `offer-dialog.tsx` (add and
   edit form), `offer-history.tsx`, `filter-tabs.tsx`, `toolbar.tsx`.
-- `mcp/server.ts`: the stdio MCP server.
+- `mcp/tools.ts`: `registerTools(server, ctx)`, the single definition of the MCP
+  tools (shared code, same rules as `lib/offers.ts`).
+- `app/mcp/route.ts`: the Streamable HTTP MCP endpoint (`/mcp`); builds the
+  `Ctx` per request with `actor: "ai"`; 403 unless Host/Origin are localhost.
 - `scripts/seed.ts`: initial import from `data/seed.json`
   (`node scripts/seed.ts`; refuses to overwrite a non-empty database without
   `--force`).
@@ -93,7 +92,7 @@ offer to `sent` with today's date.
 
 Table `offer_events`: the history of each offer, with `offer_id`, `at`, `kind`,
 `data` (JSON payload, structured: see `docs/contract.md`), `actor`. `actor` is `ai`
-for everything the MCP server writes (`setActor("ai")` at startup), `human` for
+for everything the MCP server writes (`actor: "ai"` in the MCP route), `human` for
 the web UI, and `null` for events older than this field. The history shows an
 "AI" badge on `ai` events.
 
@@ -161,7 +160,8 @@ Dates are ISO (`YYYY-MM-DD`, or date and time for events), in local time.
 ## MCP tools
 
 The server is registered in `.mcp.json` (here, and in the parent workspace's
-`.mcp.json` if it has one). It does not need the web UI to be running.
+`.mcp.json` if it has one) as `http://localhost:3000/mcp`. The web app must be
+running.
 
 - `list_offers`: list offers, filtered by status, text or blocker (`blocked`).
 - `get_offer`: one offer with its history.
