@@ -41,6 +41,9 @@ this app's folder. This project has its own git repository.
 - MCP server over **Streamable HTTP** (`app/mcp/route.ts`, stateless, open on
   localhost only until step 6), with `@modelcontextprotocol/sdk`. It needs the
   web app running (`bun run dev`, port 3000).
+
+## Structure
+
 - `lib/schema.ts`: Drizzle schema; migrations in `drizzle/` (`bun run
   db:generate`, then `bun run db:migrate` for the local D1).
 - `lib/context.ts`: the `Ctx` (`db`, `userId`, `actor`, `timeZone`) every
