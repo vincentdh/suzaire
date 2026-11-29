@@ -37,7 +37,8 @@ and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 - **Statuses**: fixed for now (not configurable per user).
 - **Language**: all code, identifiers, comments and MCP tool descriptions are
   in English. Every displayed string goes through i18next (spec to come).
-- **Addresses**: preview `https://preview.suzaire.egvh.ca` (current
+- **Addresses** (temporary, to be replaced before going live: see "Before going
+  live"): preview `https://preview.suzaire.egvh.ca` (current
   deployment), live `https://suzaire.egvh.ca` (not live yet). One variable
   decides: `BETTER_AUTH_URL` in `wrangler.jsonc`; going live is a one-line
   change there, plus the custom domain on the Worker and the GitHub callback.
@@ -166,6 +167,19 @@ Open, before step 8 (public launch):
   deployed Worker behaviour (cookies `Secure`, rate limiting keyed by
   `cf-connecting-ip`; under `next dev` there is no such header, so all
   clients share one bucket per path).
+
+## Before going live
+
+- **Replace the single `BETTER_AUTH_URL` line by real environments.** The user
+  does not like switching the live address by editing one line. Use wrangler
+  environments: the top level is the live Worker `suzaire`
+  (`https://suzaire.egvh.ca`), `env.preview` is a separate Worker
+  `suzaire-preview` (`https://preview.suzaire.egvh.ca`), each with its own
+  `BETTER_AUTH_URL`, D1 database, R2 bucket, secrets (`BETTER_AUTH_SECRET`,
+  GitHub OAuth) and custom domain. Bindings are not inherited between
+  environments: redeclare them. Migrations are applied to each database.
+  Non-secret variables stay in `wrangler.jsonc` (a deploy overwrites those set
+  in the dashboard); only secrets live in the dashboard.
 
 ## Open questions
 
