@@ -67,3 +67,14 @@ export const verification = sqliteTable(
   },
   (t) => [index("verification_identifier").on(t.identifier)]
 )
+
+/**
+ * Rate limit counters (`rateLimit.storage: "database"`), shared by every
+ * Worker instance. One row per client IP and path; `lastRequest` in ms.
+ */
+export const rateLimit = sqliteTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: integer("last_request").notNull(),
+})

@@ -23,7 +23,14 @@ const BASE = "http://localhost:3000"
 const RESOURCE = `${BASE}/mcp`
 const REDIRECT = "http://127.0.0.1:8976/callback"
 const db = nodeDb()
-const auth = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), baseURL: BASE, allowSignUp: true })
+// Rate limiting is tested in rate-limit.test.ts: here every request would share one bucket.
+const auth = createAuth({
+  db,
+  secret: "test-secret-".padEnd(40, "x"),
+  baseURL: BASE,
+  allowSignUp: true,
+  rateLimit: false,
+})
 
 function url(path: string): string {
   return BASE + path

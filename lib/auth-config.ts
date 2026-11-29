@@ -21,6 +21,8 @@ export type AuthSettings = {
   baseURL: string | undefined
   allowSignUp: boolean
   github?: { clientId: string; clientSecret: string }
+  /** Rate limiting (default on, stored in the database). Tests turn it off. */
+  rateLimit?: boolean
   /** Appended after the built-in plugins (`nextCookies()` must come last). */
   extraPlugins?: BetterAuthPlugin[]
 }
@@ -77,6 +79,21 @@ export function createAuth(settings: AuthSettings) {
       provider: "sqlite",
       schema: { ...authSchema, ...oauthSchema },
     }),
+    // Shared across Workers: counters live in D1 (table rate_limit), not in
+    // the memory of one isolate. Keyed by client IP and path; on Cloudflare the
+    // IP is `cf-connecting-ip`, set by the edge (a client cannot forge it).
+    // Without it (next dev), every client shares one bucket per path.
+    // Better Auth's own stricter rules still apply to sign-in and sign-up
+    // (3 per 10 s); the OAuth endpoints are limited by the mcp() plugin below.
+    rateLimit: {
+      enabled: settings.rateLimit ?? true,
+      storage: "database",
+      window: 60,
+      max: 100,
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
     user: {
       additionalFields: {
         // Sent by the sign-up form (the browser's zone); checked by the hooks below.
@@ -134,6 +151,13 @@ export function createAuth(settings: AuthSettings) {
         grantTypes: ["authorization_code", "refresh_token"],
         // Strict refresh-token rotation: a replayed refresh token revokes the family.
         refreshTokenReuseInterval: 0,
+        // Per client IP, in the shared database store. Registration is open
+        // (no credentials), so it gets the strictest limit.
+        rateLimit: {
+          register: { window: 3600, max: 10 },
+          authorize: { window: 60, max: 30 },
+          token: { window: 60, max: 20 },
+        },
       }),
       ...(settings.extraPlugins ?? []),
     ],

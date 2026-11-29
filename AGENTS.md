@@ -84,7 +84,10 @@ this app's folder. This project has its own git repository.
   keys; its `/token` route is disabled) and `mcp()` from `@better-auth/mcp`
   (the OAuth 2.1 authorization server: open dynamic client registration,
   authorization code + PKCE, refresh tokens, consent at `/consent`, login at
-  `/sign-in`, no `client_credentials`). `publicOrigin`, `issuerUrl`,
+  `/sign-in`, no `client_credentials`). Rate limiting is stored in the
+  database (`rate_limit` table, shared by every Worker), keyed by
+  `cf-connecting-ip` and path; client registration is limited to 10 per hour
+  per IP. `publicOrigin`, `issuerUrl`,
   `mcpResourceUrl`: everything comes from `BETTER_AUTH_URL`, never the Host
   header. Tables in `lib/oauth-schema.ts` (own migration).
 - `lib/auth.ts`: `makeAuth(env)` / `getAuth()`, built per request on the
