@@ -28,8 +28,6 @@
       // emulated database (.wrangler/state), never this one.
       "database_name": "suzaire",
       "database_id": "fc9afa4f-de49-4e02-8f73-128e9a22e0c9",
-      // Identity of the emulated database in .wrangler/state (kept from before the real one existed).
-      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
   ],
