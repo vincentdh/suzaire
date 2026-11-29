@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "suzaire": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "--disable-warning=ExperimentalWarning",
+        "mcp/server.ts"
+      ]
+    }
+  }
+}

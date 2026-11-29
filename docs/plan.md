@@ -1,0 +1,89 @@
+# Suzaire: product plan (draft)
+
+Draft roadmap for turning Suzaire from a local,
+single-user MVP into a hosted, multi-user product. Nothing here is coded yet.
+
+## Decisions
+
+- **Hosting**: Cloudflare Workers, deployed with OpenNext. No trial deploys:
+  adapt to Workers limits only if we hit one.
+- **Database**: Cloudflare D1 (SQLite). Local development uses `wrangler dev`
+  with emulated D1 and R2; there is no standalone Node mode.
+- **Data layer**: Drizzle (native D1 support, Better Auth adapter).
+- **Documents**: Cloudflare R2 (S3-compatible). Far off.
+- **Auth**: Better Auth, single source of identity for the web UI and the MCP.
+- **MCP**: HTTP (Streamable HTTP) only. The stdio server is dropped, but only
+  once the HTTP route works.
+- **Export**: the Markdown export is removed.
+- **Statuses**: fixed for now (not configurable per user).
+- **Language**: all code, identifiers, comments and MCP tool descriptions are
+  in English. Every displayed string goes through i18next (spec to come).
+- **Commercial use**: Workers' free plan allows it; revisit costs when needed.
+
+## Steps
+
+### 1. Cloudflare setup
+
+- Add OpenNext, `wrangler.jsonc`, bindings `DB` (D1) and `DOCS` (R2).
+- Done when: the current app runs on a Worker against D1 (private).
+
+### 2. Data layer
+
+- Drizzle schema and versioned migrations (v0-mvp has none: the schema is
+  created as is with `CREATE TABLE IF NOT EXISTS`).
+- `lib/offers.ts` becomes async; every function takes a context
+  `{ db, userId, actor }`. No `getDb()` singleton, no global `setActor`.
+- `user_id` on `offers`; a default user for local development.
+- Status codes are already English (`new`, `sent`, …); their labels and
+  hints move from `lib/constants.ts` to translation files.
+- Structured history events (`kind`, `from`, `to`, …) instead of rendered
+  English text such as `"New → Sent"` or `"Blocker: …"`
+  (`addEvent` in `lib/offers.ts`); the migration converts existing events.
+- Library errors are codes (`offer_not_found`, …), translated by the UI.
+- Migration script from the current SQLite database to D1.
+- Isolation tests: a user never sees another user's offers.
+
+### 3. i18n
+
+- i18next, per the upcoming spec.
+- Extract every UI string; dates and amounts formatted with `Intl` using the
+  active locale.
+
+### 4. MCP over HTTP
+
+- `registerTools(server, ctx)`: a single definition of the tools.
+- Streamable HTTP route in the app; open on localhost only until step 6.
+- Tool descriptions in English.
+- Then remove the stdio server and point the workspace `.mcp.json` to the HTTP URL.
+
+### 5. Better Auth (web)
+
+- Tables in D1 through Drizzle; one instance per request (bindings are
+  per-request on Workers).
+- Email sign-in plus one social provider to start.
+- The local default user becomes a real account that owns the existing data.
+
+### 6. MCP OAuth
+
+- Better Auth as the authorization server (dynamic client registration,
+  PKCE); check the current plugin when we get there.
+- `/.well-known/oauth-protected-resource`; `401` with `WWW-Authenticate` on
+  `/mcp`.
+- Done when: claude.ai connects to the remote MCP as a connector.
+
+### 7. Documents (later)
+
+- `documents` table in D1 for metadata, content in R2, presigned URLs for
+  upload and download.
+- MCP tools to read and write an offer's documents.
+- Open question: store documents produced elsewhere, or generate them? The
+  current `.odt` → LibreOffice → PDF workflow cannot run on a Worker.
+
+### 8. Public launch (later)
+
+- Public deployment, privacy policy and account deletion (Québec Law 25).
+
+## Open questions
+
+- i18next spec (pending).
+- Documents: store or generate (before step 7).
