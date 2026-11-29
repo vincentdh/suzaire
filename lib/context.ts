@@ -30,3 +30,18 @@ export type Ctx = {
 /** Owner of data created before accounts existed (see scripts/claim-local.ts); also the default in scripts and tests. */
 export const DEFAULT_USER_ID = "local"
 export const DEFAULT_TIME_ZONE = "America/Toronto"
+
+/**
+ * The canonical name of an IANA time zone ("America/Montreal", "UTC"), or null
+ * when `value` is not one. Offsets such as "+05:00", which Intl also accepts,
+ * are refused: a zone follows daylight saving time, an offset does not.
+ */
+export function canonicalTimeZone(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 64) return null
+  if (!/^(?:UTC|GMT|[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(value)) return null
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone
+  } catch {
+    return null
+  }
+}

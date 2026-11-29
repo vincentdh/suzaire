@@ -4,7 +4,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { makeAuth } from "@/lib/auth.ts"
-import { DEFAULT_TIME_ZONE, type Ctx } from "@/lib/context.ts"
+import { canonicalTimeZone, DEFAULT_TIME_ZONE, type Ctx } from "@/lib/context.ts"
 import * as schema from "@/lib/schema.ts"
 
 // Web UI only (runs on the Worker). Builds the context of one request.
@@ -19,6 +19,6 @@ export async function getCtx(): Promise<Ctx> {
     db: drizzle(env.DB, { schema }),
     userId: session.user.id,
     actor: "human",
-    timeZone: DEFAULT_TIME_ZONE,
+    timeZone: canonicalTimeZone(session.user.timeZone) ?? DEFAULT_TIME_ZONE,
   }
 }

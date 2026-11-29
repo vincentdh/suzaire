@@ -12,6 +12,8 @@ export const user = sqliteTable("user", {
   image: text("image"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  /** IANA zone for dates and times (`Ctx.timeZone`), from the browser at sign-up. */
+  timeZone: text("time_zone").notNull().default("America/Toronto"),
 })
 
 export const session = sqliteTable(

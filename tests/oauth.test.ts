@@ -2,7 +2,10 @@ import assert from "node:assert/strict"
 import { createHash, randomBytes } from "node:crypto"
 import { after, describe, it, mock } from "node:test"
 
+import { eq } from "drizzle-orm"
+
 import { createAuth } from "../lib/auth-config.ts"
+import { user } from "../lib/auth-schema.ts"
 import type { Ctx } from "../lib/context.ts"
 import { nodeDb } from "../lib/node-db.ts"
 import { createOffer, listEvents, listOffers as listOffersOf } from "../lib/offers.ts"
@@ -51,8 +54,10 @@ function sessionCookie(response: Response): string {
   return session
 }
 
-async function signUp(email: string): Promise<{ cookie: string; userId: string }> {
-  const res = await call("/api/auth/sign-up/email", { json: { email, password: "correct horse battery", name: email } })
+async function signUp(email: string, timeZone?: string): Promise<{ cookie: string; userId: string }> {
+  const res = await call("/api/auth/sign-up/email", {
+    json: { email, password: "correct horse battery", name: email, timeZone },
+  })
   assert.equal(res.status, 200, await res.clone().text())
   const body = (await res.json()) as { user: { id: string } }
   return { cookie: sessionCookie(res), userId: body.user.id }
@@ -150,6 +155,11 @@ async function mcp(token: string | undefined, body: unknown, extraHeaders: Recor
   })
 }
 
+async function timeZoneOf(userId: string): Promise<string> {
+  const [row] = await db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, userId))
+  return row.timeZone
+}
+
 const listOffers = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_offers", arguments: {} } }
 
 async function employers(token: string): Promise<string[]> {
@@ -160,7 +170,7 @@ async function employers(token: string): Promise<string[]> {
 }
 
 describe("MCP OAuth", async () => {
-  const alice = await signUp("alice@example.com")
+  const alice = await signUp("alice@example.com", "Asia/Tokyo")
   const bob = await signUp("bob@example.com")
   const ctx = (userId: string): Ctx => ({ db, userId, actor: "human", timeZone: "America/Toronto" })
   await createOffer(ctx(alice.userId), { employer: "Alpha Inc", status: "new" })
@@ -375,5 +385,36 @@ describe("MCP OAuth", async () => {
     const events = await listEvents(ctx(alice.userId), added.id)
     assert.ok(events.every((e) => e.actor === "ai"))
     assert.equal((await listOffersOf(ctx(bob.userId))).some((o) => o.employer === "Alpha Two"), false)
+  })
+
+  it("stores the time zone sent at sign-up, validated", async () => {
+    assert.equal(await timeZoneOf(alice.userId), "Asia/Tokyo")
+    assert.equal(await timeZoneOf(bob.userId), "America/Toronto", "default without one")
+    for (const [i, bad] of ["Mars/Olympus", "+05:00", "not a zone"].entries()) {
+      const { userId } = await signUp(`tz${i}@example.com`, bad)
+      assert.equal(await timeZoneOf(userId), "America/Toronto", bad)
+    }
+    const update = await call("/api/auth/update-user", { cookie: bob.cookie, json: { timeZone: "Nowhere/Land" } })
+    assert.equal(update.status, 400)
+    assert.equal(await timeZoneOf(bob.userId), "America/Toronto")
+  })
+
+  it("dates MCP writes in the token user's time zone", async () => {
+    // Just after midnight in Tokyo, still the day before in Toronto.
+    mock.timers.enable({ apis: ["Date"], now: new Date("2026-03-10T15:30:00Z").getTime() })
+    let res: Response
+    try {
+      res = await mcp(aliceToken, {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "add_offer", arguments: { employer: "Alpha Tokyo" } },
+      })
+    } finally {
+      mock.timers.reset()
+    }
+    assert.equal(res.status, 200)
+    const added = (await listOffersOf(ctx(alice.userId))).find((o) => o.employer === "Alpha Tokyo")
+    assert.equal(added?.seen_at, "2026-03-11")
   })
 })

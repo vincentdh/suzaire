@@ -34,6 +34,8 @@ export function SignInForm({
             email,
             password,
             name: String(form.get("name") ?? "") || email,
+            // Dates and times follow the user's zone; the server checks it.
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           })
         : await authClient.signIn.email({ email, password })
     setBusy(false)

@@ -1,9 +1,11 @@
 import { mcp } from "@better-auth/mcp"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError } from "better-auth/api"
 import { jwt } from "better-auth/plugins"
 
 import * as authSchema from "./auth-schema.ts"
+import { canonicalTimeZone, DEFAULT_TIME_ZONE } from "./context.ts"
 import * as oauthSchema from "./oauth-schema.ts"
 
 // Better Auth configuration, without any Next.js or Worker dependency so tests
@@ -75,6 +77,30 @@ export function createAuth(settings: AuthSettings) {
       provider: "sqlite",
       schema: { ...authSchema, ...oauthSchema },
     }),
+    user: {
+      additionalFields: {
+        // Sent by the sign-up form (the browser's zone); checked by the hooks below.
+        timeZone: { type: "string", required: false, defaultValue: DEFAULT_TIME_ZONE, input: true },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // A missing or unknown zone (GitHub sign-up, odd browser) falls back to the default.
+          before: async (data) => ({
+            data: { ...data, timeZone: canonicalTimeZone(data.timeZone) ?? DEFAULT_TIME_ZONE },
+          }),
+        },
+        update: {
+          before: async (data) => {
+            if (data.timeZone === undefined) return
+            const timeZone = canonicalTimeZone(data.timeZone)
+            if (!timeZone) throw new APIError("BAD_REQUEST", { message: "Invalid time zone" })
+            return { data: { ...data, timeZone } }
+          },
+        },
+      },
+    },
     // The JWT plugin's session-token endpoint is not needed: its keys sign
     // OAuth access tokens only.
     disabledPaths: ["/token"],

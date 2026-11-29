@@ -18,7 +18,8 @@ type Ctx = { db: Db; userId: string; actor: "human" | "ai"; timeZone: string }
   token (the user who approved the MCP client); `DEFAULT_USER_ID` (`"local"`)
   in scripts only. `scripts/claim-local.ts <email>` moves `local` offers to an account.
 - `actor`: who writes the history. `"human"` for the web UI, `"ai"` for MCP.
-- `timeZone`: IANA name (default `America/Toronto`); dates are not UTC.
+- `timeZone`: IANA name, the user's (`user.time_zone`, set from the browser at
+  sign-up; default `America/Toronto`); dates are not UTC.
 - Web UI: `getCtx()` in `lib/request-context.ts` builds it per request from the
   `DB` binding and the Better Auth session; without a valid session it calls
   `redirect("/sign-in")` (Server Actions must `unstable_rethrow`).

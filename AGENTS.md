@@ -225,8 +225,12 @@ offers only).
 
 ## Known pitfalls
 
-- Dates and times use `ctx.timeZone` (default `America/Toronto`), not the
-  server's clock: a Worker runs in UTC.
+- Dates and times use `ctx.timeZone`, not the server's clock: a Worker runs
+  in UTC. It is the user's `timeZone` (Better Auth additional field, column
+  `user.time_zone`): the browser's zone, sent by the sign-up form and checked
+  by `canonicalTimeZone` (`lib/context.ts`); missing or invalid, it falls back
+  to `America/Toronto` (GitHub sign-ups too). `getCtx()` and the MCP handler
+  read it. No UI to change it yet.
 - The local D1 lives in `.wrangler/state`. Restart the dev server after a
   schema change, then run `bun run db:migrate`. The old `data/suzaire.db` is
   not read any more (track 1d imports it).

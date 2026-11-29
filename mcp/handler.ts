@@ -6,7 +6,7 @@ import { decodeProtectedHeader, type JWTPayload } from "jose"
 
 import { issuerUrl, mcpResourceUrl, OFFERS_SCOPE, publicOrigin, type Auth } from "../lib/auth-config.ts"
 import { user } from "../lib/auth-schema.ts"
-import { DEFAULT_TIME_ZONE, type Ctx, type Db } from "../lib/context.ts"
+import { canonicalTimeZone, DEFAULT_TIME_ZONE, type Ctx, type Db } from "../lib/context.ts"
 import { registerTools } from "./tools.ts"
 
 // The MCP endpoint (Streamable HTTP, stateless), as an OAuth 2.1 protected
@@ -45,10 +45,14 @@ function presentedToken(request: Request): string | undefined {
 }
 
 /**
- * The token's user id, or null when the (already verified) token is not an
+ * The token's user (id and time zone), or null when the (already verified) token is not an
  * OAuth access token (`typ: at+jwt`, RFC 9068) or its user no longer exists.
  */
-export async function checkAccessToken(request: Request, claims: JWTPayload, db: Db): Promise<string | null> {
+export async function checkAccessToken(
+  request: Request,
+  claims: JWTPayload,
+  db: Db
+): Promise<{ id: string; timeZone: string } | null> {
   const token = presentedToken(request)
   if (!token) return null
   try {
@@ -57,8 +61,12 @@ export async function checkAccessToken(request: Request, claims: JWTPayload, db:
     return null
   }
   if (typeof claims.sub !== "string" || !claims.sub) return null
-  const rows = await db.select({ id: user.id }).from(user).where(eq(user.id, claims.sub)).limit(1)
-  return rows.length ? claims.sub : null
+  const [row] = await db
+    .select({ id: user.id, timeZone: user.timeZone })
+    .from(user)
+    .where(eq(user.id, claims.sub))
+    .limit(1)
+  return row ? { id: row.id, timeZone: canonicalTimeZone(row.timeZone) ?? DEFAULT_TIME_ZONE } : null
 }
 
 function jsonRpcError(status: number, message: string, headers?: HeadersInit): Response {
@@ -70,6 +78,7 @@ export type McpHandlerDeps = {
   db: Db
   /** `BETTER_AUTH_URL`: the public origin, never the request's Host header. */
   baseURL: string | undefined
+  /** Overrides the user's time zone (tests). */
   timeZone?: string
 }
 
@@ -82,8 +91,8 @@ export async function handleMcpRequest(request: Request, deps: McpHandlerDeps): 
   const protectedHandler = requireMcpAuth(
     deps.auth,
     async (req, claims) => {
-      const userId = await checkAccessToken(req, claims, deps.db)
-      if (!userId) {
+      const tokenUser = await checkAccessToken(req, claims, deps.db)
+      if (!tokenUser) {
         return jsonRpcError(401, "invalid_token", {
           "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${origin}/.well-known/oauth-protected-resource${new URL(resource).pathname}"`,
         })
@@ -92,7 +101,12 @@ export async function handleMcpRequest(request: Request, deps: McpHandlerDeps): 
         // Stateless: no standalone SSE stream and no session to close (405 is allowed by the spec).
         return new Response(null, { status: 405, headers: { Allow: "POST" } })
       }
-      const ctx: Ctx = { db: deps.db, userId, actor: "ai", timeZone: deps.timeZone ?? DEFAULT_TIME_ZONE }
+      const ctx: Ctx = {
+        db: deps.db,
+        userId: tokenUser.id,
+        actor: "ai",
+        timeZone: deps.timeZone ?? tokenUser.timeZone,
+      }
       const server = new McpServer({ name: "suzaire", version: "0.1.0" })
       registerTools(server, ctx)
       const transport = new WebStandardStreamableHTTPServerTransport({
