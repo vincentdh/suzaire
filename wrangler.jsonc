@@ -9,20 +9,28 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Not secrets. Secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
+  // are set on the Worker itself. .dev.vars overrides these locally.
+  "vars": {
+    "BETTER_AUTH_URL": "https://suzaire.vincentdh.workers.dev"
+  },
   "d1_databases": [
     {
       "binding": "DB",
-      // Placeholder id: only local emulation is used for now (no deploy yet).
+      // Created on the account on 2026-11-29. Local dev and tests still use the
+      // emulated database (.wrangler/state), never this one.
       "database_name": "suzaire",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fc9afa4f-de49-4e02-8f73-128e9a22e0c9",
+      // Identity of the emulated database in .wrangler/state (kept from before the real one existed).
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "drizzle"
     }
   ],
   "r2_buckets": [
     {
       "binding": "DOCS",
-      // Cover letters. Only local emulation is used for now: the real bucket
-      // must be created (and R2 enabled on the account) before any deploy.
+      // Cover letters. Bucket created on the account on 2026-11-29; local dev
+      // uses the emulated bucket.
       "bucket_name": "suzaire-docs"
     }
   ]
