@@ -3,9 +3,11 @@
 Roadmap for turning Suzaire from a local, single-user MVP into a hosted,
 multi-user product.
 
-**Progress (2026-11-29): steps 1 to 6 are done and merged on `main`, running
-locally (Workers and D1 emulation, no deploy yet). Steps 7 and 8 are not
-started.** The review follow-ups below must be settled before step 8.
+**Progress (2026-11-29): steps 1 to 7 are done and merged on `main`, running
+locally (Workers, D1 and R2 emulation). The production D1 database
+(`suzaire`, migrations applied) and the R2 bucket (`suzaire-docs`) exist on the
+account, the Worker `suzaire` exists at `https://suzaire.vincentdh.workers.dev`
+and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 `docs/plan-multi-agent.md` says how the work was split between agents;
 `docs/contract.md` is the data-layer contract.
 
@@ -17,8 +19,8 @@ started.** The review follow-ups below must be settled before step 8.
 | 4. MCP over HTTP | done |
 | 5. Better Auth (web) | done |
 | 6. MCP OAuth | done locally, claude.ai connector not tested |
-| 7. Documents | not started |
-| 8. Public launch | not started |
+| 7. Documents | done (one cover letter per offer, PDF/ODT/DOCX, 10 MB) |
+| 8. Public launch | in progress: preview only, no live yet |
 
 ## Decisions
 
@@ -113,7 +115,7 @@ guard; consider CIMD or pruning unused clients), rate limiting in memory.
 
 ### 7. Documents
 
-**Status: done locally (R2 emulation); the real bucket does not exist yet.**
+**Status: done.** Tested on local R2 emulation; the real bucket `suzaire-docs` now exists, not yet exercised online.
 Decision: we only store documents, we do not generate them. One cover letter
 per application, PDF, ODT or DOCX, 10 MB at most.
 
