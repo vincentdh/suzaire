@@ -6,7 +6,7 @@ multi-user product.
 **Progress (2026-11-29): steps 1 to 7 are done and merged on `main`, running
 locally (Workers, D1 and R2 emulation). The production D1 database
 (`suzaire`, migrations applied) and the R2 bucket (`suzaire-docs`) exist on the
-account, the Worker `suzaire` exists at `https://suzaire.vincentdh.workers.dev`
+account, the Worker `suzaire` exists (preview served at `https://preview.suzaire.egvh.ca`)
 and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 `docs/plan-multi-agent.md` says how the work was split between agents;
 `docs/contract.md` is the data-layer contract.

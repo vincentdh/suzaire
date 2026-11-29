@@ -12,7 +12,7 @@
   // Not secrets. Secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
   // are set on the Worker itself. .dev.vars overrides these locally.
   "vars": {
-    "BETTER_AUTH_URL": "https://suzaire.vincentdh.workers.dev"
+    "BETTER_AUTH_URL": "https://preview.suzaire.egvh.ca"
   },
   "d1_databases": [
     {
