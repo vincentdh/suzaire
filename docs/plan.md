@@ -126,18 +126,23 @@ guard; consider CIMD or pruning unused clients), rate limiting in memory.
 ## Review follow-ups (final review of waves 0 to 2)
 
 Fixed (2026-11-29): offer field validation (`http(s)` urls, `YYYY-MM-DD` dates, enums, length), LIKE escaping, stale docs.
+Fixed (2026-11-29, second pass): custom `offers` scope required by `/mcp`
+(403 `insufficient_scope`, shown at consent, granted by default), atomic
+writes (D1 `batch()`), per-user time zone (`user.time_zone`, from the browser
+at sign-up), rate limiting in D1 (`rate_limit`, registration 10/hour per IP).
 Open, before step 8 (public launch):
 
-- MCP tokens carry no offer-specific scope: any valid token has full access to
-  the user's offers. Add a custom scope required by `/mcp` and shown at consent.
-- Open dynamic client registration: restrict it, prune unused clients, and use
-  a rate limit store shared across Workers (D1 or KV) instead of memory.
-- Writes are not atomic (offer, then its events): use D1 `batch()`.
+- Open dynamic client registration: now rate limited, but still open to
+  anyone; restrict it (or move to Client ID Metadata Documents) and prune
+  unused clients.
 - `scripts/migrate-to-d1.ts` assumes a single-user target (counts every user's
   offers, explicit ids can collide).
-- Per-user time zone (today `DEFAULT_TIME_ZONE` for everyone).
+- No UI to change one's time zone (set once at sign-up; GitHub sign-ups get
+  `America/Toronto`).
 - Not verified: claude.ai connector, GitHub sign-in inside the OAuth flow,
-  deployed Worker behaviour (cookies `Secure`, rate limiting).
+  deployed Worker behaviour (cookies `Secure`, rate limiting keyed by
+  `cf-connecting-ip`; under `next dev` there is no such header, so all
+  clients share one bucket per path).
 
 ## Open questions
 
