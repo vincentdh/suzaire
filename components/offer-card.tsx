@@ -64,7 +64,7 @@ const NEXT: Partial<Record<StatusCode, NextAction[]>> = {
   ],
   to_review: [
     { label: "accept", to: "to_apply" },
-    { label: "Reject", to: "rejected_human", reason: "required", variant: "destructive" },
+    { label: "reject", to: "rejected_human", reason: "required", variant: "destructive" },
   ],
   to_apply: [{ label: "ready", to: "ready" }],
   ready: [{ label: "sent", to: "sent", sent: true }],
@@ -74,12 +74,12 @@ const NEXT: Partial<Record<StatusCode, NextAction[]>> = {
     { label: "noResponse", to: "no_response", variant: "outline" },
   ],
   no_response: [
-    { label: "Interview", to: "interview" },
-    { label: "Declined", to: "declined", reason: "optional", variant: "destructive" },
+    { label: "interview", to: "interview" },
+    { label: "declined", to: "declined", reason: "optional", variant: "destructive" },
   ],
   interview: [
     { label: "offer", to: "offer" },
-    { label: "Declined", to: "declined", reason: "optional", variant: "destructive" },
+    { label: "declined", to: "declined", reason: "optional", variant: "destructive" },
   ],
 }
 
