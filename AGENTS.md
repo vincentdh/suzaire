@@ -230,8 +230,9 @@ offers only).
 - The local D1 lives in `.wrangler/state`. Restart the dev server after a
   schema change, then run `bun run db:migrate`. The old `data/suzaire.db` is
   not read any more (track 1d imports it).
-- D1 has no interactive transactions: an offer write and its events are
-  separate statements.
+- D1 has no interactive transactions: an offer write and its events go into
+  one `db.batch()` (atomic). Keep it that way for any new write; `createOffer`
+  links its event with `last_insert_rowid()` inside the batch.
 - Sessions that already have the MCP server open must reconnect it to see new
   tools or fields.
 - MCP access tokens are JWTs bound to `<BETTER_AUTH_URL>/mcp`: the URL the

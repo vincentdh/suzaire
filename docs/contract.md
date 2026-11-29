@@ -46,8 +46,10 @@ All async, `ctx` first: `listOffers`, `statusCounts`, `countBlocked`,
 `updateOffer`, `setStatus(ctx, id, status, reason?)`, `addNote`, `deleteOffer`,
 `countOffers`. A function never returns another user's data; for an offer that
 is not the user's, `getOffer` returns `null` and writes throw `offer_not_found`.
-Writes are not atomic across the offer and its events (D1 has no interactive
-transactions).
+Writes are atomic: each write sends the offer change and its history events in
+one D1 `batch()` (a single transaction; D1 has no interactive transactions), so
+a failing statement leaves neither. `Db` requires `batch` (the node:sqlite
+proxy of `lib/node-db.ts` runs a batch inside `BEGIN … COMMIT`).
 
 ## Errors (`lib/errors.ts`)
 

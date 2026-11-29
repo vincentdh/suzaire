@@ -38,20 +38,39 @@ function openSqlite(): DatabaseSync {
   return sqlite
 }
 
-/** A Drizzle database over node:sqlite, with the same async API as D1. */
+type Method = "run" | "all" | "values" | "get"
+
+function execute(sqlite: DatabaseSync, sql: string, params: unknown[], method: Method): { rows: unknown[] } {
+  const stmt = sqlite.prepare(sql)
+  const args = params as never[]
+  if (method === "run") {
+    stmt.run(...args)
+    return { rows: [] }
+  }
+  stmt.setReturnArrays(true)
+  if (method === "get") return { rows: (stmt.get(...args) as unknown[] | undefined) ?? [] }
+  return { rows: stmt.all(...args) as unknown as unknown[][] }
+}
+
+/**
+ * A Drizzle database over node:sqlite, with the same async API as D1, `batch()`
+ * included: like D1, a batch runs its statements in order inside one
+ * transaction, and a failing statement rolls the whole batch back.
+ */
 export function nodeDb(): Ctx["db"] {
   const sqlite = openSqlite()
   return drizzle(
-    async (sql, params, method) => {
-      const stmt = sqlite.prepare(sql)
-      if (method === "run") {
-        stmt.run(...(params as never[]))
-        return { rows: [] }
+    async (sql, params, method) => execute(sqlite, sql, params, method),
+    async (queries) => {
+      sqlite.exec("BEGIN IMMEDIATE")
+      try {
+        const results = queries.map((q) => execute(sqlite, q.sql, q.params, q.method))
+        sqlite.exec("COMMIT")
+        return results
+      } catch (error) {
+        sqlite.exec("ROLLBACK")
+        throw error
       }
-      stmt.setReturnArrays(true)
-      const args = params as never[]
-      if (method === "get") return { rows: (stmt.get(...args) as unknown[] | undefined) ?? [] }
-      return { rows: stmt.all(...args) as unknown as unknown[][] }
     },
     { schema }
   ) as unknown as Ctx["db"]

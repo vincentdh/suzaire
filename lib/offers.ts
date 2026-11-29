@@ -200,12 +200,15 @@ export async function listEventsByOffer(
   return result
 }
 
-// Not atomic: D1 has no interactive transactions. A failed insert leaves a gap in the history.
-async function addEvents(ctx: Ctx, offerId: number, events: EventPayload[], at = now(ctx)) {
-  if (!events.length) return
-  await ctx.db
+// Writes are atomic: an offer change and its history events go into one D1
+// `batch()` (one transaction; D1 has no interactive transactions). A failing
+// statement rolls back the whole batch.
+
+/** The insert of `events`, not run (for a batch). `offerId` may be SQL (`last_insert_rowid()`). */
+function insertEvents(ctx: Ctx, offerId: number | SQL, events: EventPayload[], at = now(ctx)) {
+  return ctx.db
     .insert(offerEvents)
-    .values(events.map((e) => ({ offer_id: offerId, at, kind: e.kind, data: e.data, actor: ctx.actor })))
+    .values(events.map((e) => ({ offer_id: offerId as number, at, kind: e.kind, data: e.data, actor: ctx.actor })))
 }
 
 const MAX_LENGTH = 10_000
@@ -267,15 +270,24 @@ export async function createOffer(ctx: Ctx, input: OfferInput): Promise<Offer> {
     blocker: clean(input.blocker),
     sent_at: clean(input.sent_at),
   }
-  const [row] = await ctx.db
-    .insert(offers)
-    .values({ ...values, user_id: ctx.userId } as typeof offers.$inferInsert)
-    .returning()
-  await addEvents(ctx, row.id, [{ kind: "created", data: { status: values.status as StatusCode } }])
+  // The event needs the new id: inside the batch (one transaction, one
+  // connection), last_insert_rowid() is the offer just inserted.
+  const [[row]] = await ctx.db.batch([
+    ctx.db
+      .insert(offers)
+      .values({ ...values, user_id: ctx.userId } as typeof offers.$inferInsert)
+      .returning(),
+    insertEvents(ctx, sql`last_insert_rowid()`, [{ kind: "created", data: { status: values.status as StatusCode } }]),
+  ])
   return toOffer(row)
 }
 
 export async function updateOffer(ctx: Ctx, id: number, patch: OfferPatch): Promise<Offer> {
+  return writeUpdate(ctx, id, patch, [])
+}
+
+/** `updateOffer`, plus `extra` events written in the same batch (even when no field changes). */
+async function writeUpdate(ctx: Ctx, id: number, patch: OfferPatch, extra: EventPayload[]): Promise<Offer> {
   const current = await getOffer(ctx, id)
   if (!current) throw new OfferError("offer_not_found", { id })
   validate(patch)
@@ -294,13 +306,12 @@ export async function updateOffer(ctx: Ctx, id: number, patch: OfferPatch): Prom
     changed.push(field)
     values.push(value)
   }
-  if (!changed.length) return current
+  if (!changed.length) {
+    if (extra.length) await insertEvents(ctx, id, extra)
+    return current
+  }
   const updatedAt = String(clean(patch.updated_at) ?? today(ctx))
   const set = Object.fromEntries(changed.map((f, i) => [f, values[i]])) as Partial<typeof offers.$inferInsert>
-  await ctx.db
-    .update(offers)
-    .set({ ...set, updated_at: updatedAt })
-    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
   const events: EventPayload[] = []
   if (changed.includes("blocker")) {
     const blocker = values[changed.indexOf("blocker")]
@@ -321,8 +332,16 @@ export async function updateOffer(ctx: Ctx, id: number, patch: OfferPatch): Prom
   }
   const others = changed.filter((f) => f !== "status" && f !== "blocker" && f !== "sent_at")
   if (others.length) events.push({ kind: "fields", data: { fields: others } })
-  await addEvents(ctx, id, events)
-  return (await getOffer(ctx, id))!
+  events.push(...extra)
+  const update = ctx.db
+    .update(offers)
+    .set({ ...set, updated_at: updatedAt })
+    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+    .returning()
+  const [[row]] = events.length ? await ctx.db.batch([update, insertEvents(ctx, id, events)]) : [await update]
+  // Deleted between the read and the write: the history insert did not run either.
+  if (!row) throw new OfferError("offer_not_found", { id })
+  return toOffer(row)
 }
 
 /** Change the status; `reason` (why it was rejected, declined, ...) is added to the history. */
@@ -332,24 +351,32 @@ export async function setStatus(
   status: StatusCode,
   reason?: string
 ): Promise<Offer> {
-  const offer = await updateOffer(ctx, id, { status })
-  if (reason?.trim()) await addEvents(ctx, id, [{ kind: "reason", data: { body: reason.trim() } }])
-  return offer
+  const extra: EventPayload[] = reason?.trim() ? [{ kind: "reason", data: { body: reason.trim() } }] : []
+  return writeUpdate(ctx, id, { status }, extra)
 }
 
 export async function addNote(ctx: Ctx, id: number, body: string): Promise<OfferEvent[]> {
   if (!(await getOffer(ctx, id))) throw new OfferError("offer_not_found", { id })
   if (!body.trim()) throw new OfferError("note_empty")
-  await addEvents(ctx, id, [{ kind: "note", data: { body: body.trim() } }])
-  await ctx.db
-    .update(offers)
-    .set({ updated_at: today(ctx) })
-    .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+  await ctx.db.batch([
+    insertEvents(ctx, id, [{ kind: "note", data: { body: body.trim() } }]),
+    ctx.db
+      .update(offers)
+      .set({ updated_at: today(ctx) })
+      .where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId))),
+  ])
   return listEvents(ctx, id)
 }
 
 export async function deleteOffer(ctx: Ctx, id: number): Promise<void> {
-  await ctx.db.delete(offers).where(and(eq(offers.id, id), eq(offers.user_id, ctx.userId)))
+  const mine = and(eq(offers.id, id), eq(offers.user_id, ctx.userId))
+  // The history goes in the same batch. ON DELETE CASCADE would do it too;
+  // explicit, it does not depend on the foreign_keys pragma.
+  const owned = ctx.db.select({ id: offers.id }).from(offers).where(mine)
+  await ctx.db.batch([
+    ctx.db.delete(offerEvents).where(inArray(offerEvents.offer_id, owned)),
+    ctx.db.delete(offers).where(mine),
+  ])
 }
 
 export async function countOffers(ctx: Ctx): Promise<number> {

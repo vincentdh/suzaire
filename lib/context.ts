@@ -1,3 +1,4 @@
+import type { DrizzleD1Database } from "drizzle-orm/d1"
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core"
 
 import type { Actor } from "./constants.ts"
@@ -5,9 +6,15 @@ import type * as schema from "./schema.ts"
 
 // Shared by Next.js and the MCP server: relative imports with .ts, erasable TS only.
 
-/** Any async Drizzle SQLite database: D1 on Workers, or the node:sqlite proxy in scripts. */
+/**
+ * Any async Drizzle SQLite database with `batch()`: D1 on Workers, or the
+ * node:sqlite proxy in scripts and tests. A batch is the only way to write
+ * atomically (D1 has no interactive transactions).
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Db = BaseSQLiteDatabase<"async", any, typeof schema>
+export type Db = BaseSQLiteDatabase<"async", any, typeof schema> & {
+  batch: DrizzleD1Database<typeof schema>["batch"]
+}
 
 /** Everything a `lib/offers.ts` function needs. Built once per request (or per MCP call). */
 export type Ctx = {
