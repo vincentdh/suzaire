@@ -30,7 +30,7 @@ changes made by an agent are marked "AI".
 
 - [Next.js](https://nextjs.org) 16 (App Router) and React 19
 - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com)
-- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle, R2 for cover letters; local emulation, preview at `https://suzaire.vincentdh.workers.dev`
+- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle, R2 for cover letters; local emulation, preview at `https://preview.suzaire.egvh.ca`
 - [Model Context Protocol](https://modelcontextprotocol.io) TypeScript SDK
 - [Bun](https://bun.sh) as the package manager; Node 24 or later to run it
 
@@ -147,7 +147,7 @@ OAuth endpoints, all derived from `BETTER_AUTH_URL`:
 
 ## Deploying the preview
 
-The first deployment is a **preview** at `https://suzaire.vincentdh.workers.dev`,
+The first deployment is a **preview** at `https://preview.suzaire.egvh.ca`,
 not a real launch: the privacy policy is still a draft
 (`docs/privacy-todo.md`).
 
@@ -163,8 +163,8 @@ not a real launch: the privacy policy is still a draft
 ### GitHub OAuth App
 
 In the GitHub OAuth App used by the Worker, set the homepage to
-`https://suzaire.vincentdh.workers.dev` and the authorization callback URL to
-`https://suzaire.vincentdh.workers.dev/api/auth/callback/github`. A GitHub
+`https://preview.suzaire.egvh.ca` and the authorization callback URL to
+`https://preview.suzaire.egvh.ca/api/auth/callback/github`. A GitHub
 OAuth App has a single callback URL, so local development needs its own app
 (callback `http://localhost:3000/api/auth/callback/github`).
 
@@ -179,11 +179,11 @@ bunx opennextjs-cloudflare deploy               # or: bun run deploy
 Apply the migrations first: the new code expects the new schema.
 
 - `deploy` (`wrangler deploy`) uploads a new version **and** sends 100% of
-  the traffic of `suzaire.vincentdh.workers.dev` to it.
+  the traffic of `preview.suzaire.egvh.ca` (custom domain of the Worker) to it.
 - `upload` (`wrangler versions upload`, `bun run upload`) uploads a version
   without making it live; promote it later with `bunx wrangler versions
   deploy`. Its own preview URL has **another hostname**
-  (`<version>-suzaire.vincentdh.workers.dev`). Sign-in, cookies, OAuth and
+  (`<version>-suzaire.vincentdh.workers.dev`), not `preview.suzaire.egvh.ca`. Sign-in, cookies, OAuth and
   the MCP endpoint check the origin against `BETTER_AUTH_URL`, so on that URL
   auth fails (403 or invalid origin): use it to see that the build starts and
   the public pages render, not to sign in.
@@ -198,7 +198,7 @@ To create your own account:
 1. Open sign-up: `bunx wrangler secret put ALLOW_SIGNUP` and type `true`
    (a secret, not a `vars` entry: it survives the next `deploy`, and
    changing it redeploys the Worker at once).
-2. Create the account on `https://suzaire.vincentdh.workers.dev/sign-in`
+2. Create the account on `https://preview.suzaire.egvh.ca/sign-in`
    (email and password, or "Continue with GitHub").
 3. Close it again: `bunx wrangler secret delete ALLOW_SIGNUP`. Check that
    "No account yet? Create one" is gone from the sign-in page.

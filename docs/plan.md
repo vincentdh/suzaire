@@ -139,7 +139,7 @@ per application, PDF, ODT or DOCX, 10 MB at most.
 ### 8. Public launch
 
 **Status: code ready for a preview; not deployed.** First deployment is a
-preview at `https://suzaire.vincentdh.workers.dev`, not a real launch.
+preview at `https://preview.suzaire.egvh.ca`, not a real launch.
 
 Ready (2026-11-29):
 
