@@ -71,5 +71,26 @@
     "allow": "Allow",
     "deny": "Deny",
     "invalid": "This authorization request is invalid or has expired. Start the connection again from your application."
+  },
+  "privacyLink": "Privacy policy",
+  "account": {
+    "title": "My account",
+    "signedInAs": "Signed in as {{name}} ({{email}}).",
+    "deleted": "The account has been deleted.",
+    "delete": {
+      "heading": "Delete my account",
+      "intro": "Permanently erases your account and everything in it: offers, applications, history, notes, cover letters, sessions and the access you granted to AI agents. This cannot be undone and there is no export yet.",
+      "button": "Delete my account",
+      "title": "Delete your account permanently?",
+      "warning": "Everything will be erased at once and cannot be recovered.",
+      "typeEmail": "To confirm, type your email address ({{email}})",
+      "password": "Your password",
+      "confirm": "Delete permanently",
+      "deleting": "Deleting…",
+      "wrongPassword": "Wrong password.",
+      "failed": "The account could not be deleted. Nothing was erased; try again.",
+      "reauth": "For your safety, sign in again (less than 5 minutes ago) before deleting your account, then come back to this page.",
+      "reauthGithub": "Sign in again with GitHub"
+    }
   }
 }

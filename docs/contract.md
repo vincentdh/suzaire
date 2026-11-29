@@ -72,6 +72,24 @@ Signed token: `{ u, o, action: "download" | "upload", e, f? }`, HMAC-SHA256
 with a key derived from `BETTER_AUTH_SECRET`, 10 minutes, bound to the offer
 in the URL path.
 
+## Account deletion (`lib/account.ts`)
+
+`deleteAccountData(ctx)` permanently erases everything stored for
+`ctx.userId`: the R2 objects of its documents, then in one `db.batch()` its
+OAuth access and refresh tokens, consents and the OAuth clients it registered,
+its documents, offer events and offers, then Better Auth's `session`,
+`account` (password hash, GitHub tokens), `verification` (value = user id, or
+identifier = the user's email) and `user` rows. Every statement filters on the
+user. Objects first: if any R2 delete fails it throws `storage_unavailable`
+before touching D1 (nothing orphaned, nothing dangling; a retry finishes).
+Idempotent. Kept: `rate_limit` and `jwks` (not user data).
+
+It runs as Better Auth's `user.deleteUser.beforeDelete` (`lib/auth-config.ts`,
+`docs` from `AuthSettings`), behind `POST /api/auth/delete-user`: with
+`{ password }` for accounts that have one, otherwise the session must be
+fresh (`session.freshAge`, 5 minutes; `SESSION_EXPIRED` otherwise). Better
+Auth then finds nothing left and clears the session cookie.
+
 ## Errors (`lib/errors.ts`)
 
 `OfferError` carries `code` and `params`. Codes: `offer_not_found {id}`,

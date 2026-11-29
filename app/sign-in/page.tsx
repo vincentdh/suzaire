@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare"
 import { headers } from "next/headers"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { SignInForm } from "@/components/sign-in-form"
@@ -23,7 +24,10 @@ export default async function SignInPage({
   // `sig`: an OAuth authorization request (MCP client) sent the user here; the
   // form sends it back with the sign-in so the flow resumes (even when a
   // session exists: `prompt=login` asks for a fresh sign-in).
-  const oauthFlow = typeof (await searchParams).sig === "string"
+  const params = await searchParams
+  const oauthFlow = typeof params.sig === "string"
+  // After an account deletion (components/delete-account.tsx): neutral message.
+  const deleted = params.deleted === "1"
   if (session && !oauthFlow) redirect("/")
 
   return (
@@ -33,11 +37,19 @@ export default async function SignInPage({
           <CardTitle>Suzaire</CardTitle>
           <CardDescription>{t("auth.tagline")}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          {deleted && (
+            <p role="status" className="border px-3 py-2 text-sm">
+              {t("account.deleted")}
+            </p>
+          )}
           <SignInForm
             signUpAllowed={env.ALLOW_SIGNUP === "true"}
             github={githubConfigured(env)}
           />
+          <Link href="/privacy" className="text-center text-xs text-muted-foreground underline underline-offset-4">
+            {t("privacyLink")}
+          </Link>
         </CardContent>
       </Card>
     </main>

@@ -23,12 +23,14 @@ changes made by an agent are marked "AI".
   date seen, salary or employer.
 - **MCP server** (HTTP) with tools to list, read, add and update offers and add
   notes.
+- **Account page** with "Delete my account" (erases everything at once) and a
+  public privacy policy at `/privacy` (draft: see `docs/privacy-todo.md`).
 
 ## Stack
 
 - [Next.js](https://nextjs.org) 16 (App Router) and React 19
 - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com)
-- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle; local emulation, no deploy yet
+- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle, R2 for cover letters; local emulation, preview at `https://preview.suzaire.egvh.ca`
 - [Model Context Protocol](https://modelcontextprotocol.io) TypeScript SDK
 - [Bun](https://bun.sh) as the package manager; Node 24 or later to run it
 
@@ -124,7 +126,7 @@ OAuth endpoints, all derived from `BETTER_AUTH_URL`:
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOW_SIGNUP` | see `.dev.vars.example` | Authentication, in `.dev.vars` (not `.env`) |
 | `ALLOWED_DEV_ORIGINS` | none                  | Extra hosts allowed to open the dev server (comma-separated, e.g. a LAN address) |
 
-Put them in `.env` (see `.env.example`); it is not versioned.
+`SUZAIRE_*` go in the environment of the script; the Worker variables go in `.dev.vars` (not versioned).
 
 ## Scripts
 
@@ -138,7 +140,79 @@ Put them in `.env` (see `.env.example`); it is not versioned.
 | `bun run format`    | Format with Prettier        |
 | `bun run test`      | Run the tests               |
 | `bun run db:generate` / `db:migrate` | Create / apply Drizzle migrations (local D1) |
+| `bun run db:migrate:remote` | Apply the migrations to the real D1 database (remote) |
+| `bun run deploy` | Build the Worker and deploy it live (see below) |
+| `bun run upload` | Build the Worker and upload a version without making it live |
 | `bun run i18n:check` | Check that `en` and `fr` have the same keys |
+
+## Deploying the preview
+
+The first deployment is a **preview** at `https://preview.suzaire.egvh.ca`,
+not a real launch: the privacy policy is still a draft
+(`docs/privacy-todo.md`).
+
+### Already in place
+
+- D1 database `suzaire` and R2 bucket `suzaire-docs`, bound in
+  `wrangler.jsonc` (`DB`, `DOCS`).
+- Secrets on the Worker: `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`,
+  `GITHUB_CLIENT_SECRET` (`bunx wrangler secret list` shows their names).
+- `BETTER_AUTH_URL` in the `vars` of `wrangler.jsonc`. `.dev.vars` is
+  never uploaded: it only overrides values locally.
+
+### GitHub OAuth App
+
+In the GitHub OAuth App used by the Worker, set the homepage to
+`https://preview.suzaire.egvh.ca` and the authorization callback URL to
+`https://preview.suzaire.egvh.ca/api/auth/callback/github`. A GitHub
+OAuth App has a single callback URL, so local development needs its own app
+(callback `http://localhost:3000/api/auth/callback/github`).
+
+### Commands
+
+```bash
+bunx wrangler d1 migrations apply DB --remote   # or: bun run db:migrate:remote
+bunx opennextjs-cloudflare build
+bunx opennextjs-cloudflare deploy               # or: bun run deploy
+```
+
+Apply the migrations first: the new code expects the new schema.
+
+- `deploy` (`wrangler deploy`) uploads a new version **and** sends 100% of
+  the traffic of `preview.suzaire.egvh.ca` (custom domain of the Worker) to it.
+- `upload` (`wrangler versions upload`, `bun run upload`) uploads a version
+  without making it live; promote it later with `bunx wrangler versions
+  deploy`. Its own preview URL has **another hostname**
+  (`<version>-suzaire.vincentdh.workers.dev`), not `preview.suzaire.egvh.ca`. Sign-in, cookies, OAuth and
+  the MCP endpoint check the origin against `BETTER_AUTH_URL`, so on that URL
+  auth fails (403 or invalid origin): use it to see that the build starts and
+  the public pages render, not to sign in.
+
+### Creating the owner account (sign-up gate)
+
+Sign-up is **closed** on the Worker: `ALLOW_SIGNUP` is not set there, and
+anything other than `true` refuses new accounts, by email and by GitHub
+(`lib/auth.ts`, `disableSignUp`). The sign-in page then hides "Create one".
+To create your own account:
+
+1. Open sign-up: `bunx wrangler secret put ALLOW_SIGNUP` and type `true`
+   (a secret, not a `vars` entry: it survives the next `deploy`, and
+   changing it redeploys the Worker at once).
+2. Create the account on `https://preview.suzaire.egvh.ca/sign-in`
+   (email and password, or "Continue with GitHub").
+3. Close it again: `bunx wrangler secret delete ALLOW_SIGNUP`. Check that
+   "No account yet? Create one" is gone from the sign-in page.
+
+Until step 3, anyone who finds the URL can create an account.
+
+### Local data
+
+`scripts/claim-local.ts` and `scripts/seed.ts` work on the local SQLite file
+only (`node:sqlite`); they cannot reach the remote D1, and there is no import
+into the deployed app. The preview starts empty. Keep your real data in the
+local app for now (it is untouched by the deployment), and treat the preview
+as a test bed; a remote import (export of your offers, remapped to the new
+account's user id) is future work.
 
 ## For AI agents
 

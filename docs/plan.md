@@ -143,9 +143,44 @@ per application, PDF, ODT or DOCX, 10 MB at most.
 - Not done: résumé and other document kinds (`kind` is ready for them),
   orphan sweep for a failed delete of a replaced object (see `lib/documents.ts`).
 
-### 8. Public launch (later)
+### 8. Public launch
 
-- Public deployment, privacy policy and account deletion (Québec Law 25).
+**Status: code ready for a preview; not deployed.** First deployment is a
+preview at `https://preview.suzaire.egvh.ca`, not a real launch.
+
+Ready (2026-11-29):
+
+- Account deletion (Law 25): `lib/account.ts` (`deleteAccountData`: R2
+  objects first, then every row of the user in one D1 batch; idempotent),
+  run as Better Auth's `deleteUser.beforeDelete`. Password re-check, or a
+  session younger than 5 minutes (`SESSION_FRESH_AGE`) for GitHub-only
+  accounts. UI: `/account` (header icon), dialog with email confirmation;
+  then `/sign-in?deleted=1`. Tests: `tests/account.test.ts`.
+- Privacy policy `/privacy` (public, en and fr), drafted from what the code
+  does, with highlighted placeholders and a draft banner;
+  `docs/privacy-todo.md` lists the placeholders and the Law 25 points for a
+  lawyer. Linked from the sign-in page, the footer and the account page.
+- Sign-up gate: closed unless `ALLOW_SIGNUP=true` (not set on the Worker).
+  README: "Deploying the preview" (migrations, deploy versus upload, GitHub
+  callback, owner account procedure, local data).
+- Checked: typecheck, lint, tests, i18n check, OpenNext build, and on
+  `wrangler dev` (built Worker, local D1 and R2): sign-up, upload of a cover
+  letter, wrong then right password, every row and the R2 object erased,
+  neutral message; sign-up refused with `ALLOW_SIGNUP` unset; `/privacy`
+  public in both languages.
+
+Remaining:
+
+- Deploy: `bun run db:migrate:remote`, then `bun run deploy`; GitHub OAuth
+  App callback; create the owner account (README procedure).
+- Fill the privacy placeholders (`docs/privacy-todo.md`), remove the draft
+  banner, have the Law 25 points reviewed. Data export (portability) is not
+  built.
+- Test the claude.ai connector against the deployed URL (step 6).
+- Not verified: GitHub sign-in and the GitHub-only deletion path (fresh
+  session, "Sign in again with GitHub") against real GitHub; deletion on the
+  real D1 and R2.
+- Local data cannot be moved to the deployed app (no remote import).
 
 ## Review follow-ups (final review of waves 0 to 2)
 
