@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { githubConfigured, makeAuth } from "@/lib/auth.ts"
 import { getI18n } from "@/lib/i18n/server.ts"
 
-const KNOWN_OAUTH_ERRORS = ["signup_disabled", "account_not_linked"]
+const KNOWN_OAUTH_ERRORS = ["unable_to_create_user", "account_not_linked"]
 
 export async function generateMetadata() {
   const { t } = await getI18n()
@@ -56,10 +56,7 @@ export default async function SignInPage({
               {t("account.deleted")}
             </p>
           )}
-          <SignInForm
-            signUpAllowed={env.ALLOW_SIGNUP === "true"}
-            github={githubConfigured(env)}
-          />
+          <SignInForm github={githubConfigured(env)} />
           <Link href="/privacy" className="text-center text-xs text-muted-foreground underline underline-offset-4">
             {t("privacyLink")}
           </Link>

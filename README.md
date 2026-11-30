@@ -43,8 +43,8 @@ bun run db:migrate   # create the local D1 database
 bun run dev
 ```
 
-Open <http://localhost:3000> and create your account (sign-up is open while
-`ALLOW_SIGNUP=true` in `.dev.vars`; set it to `false` afterwards). GitHub
+Open <http://localhost:3000> and create your account (sign-up needs a code:
+see "Sign-up codes"). GitHub
 sign-in appears when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set.
 The database is the local D1 emulation kept in `.wrangler/state`.
 
@@ -123,7 +123,7 @@ OAuth endpoints, all derived from `BETTER_AUTH_URL`:
 | --------------------- | --------------------- | -------------------------------------------------------------------------------- |
 | `SUZAIRE_DB`          | local D1 file         | SQLite file used by scripts and tests (default: the D1 file in `.wrangler/state`) |
 | `SUZAIRE_ROOT`        | the current directory | Project root for that path                                                       |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ALLOW_SIGNUP` | see `.dev.vars.example` | Authentication, in `.dev.vars` (not `.env`) |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | see `.dev.vars.example` | Authentication, in `.dev.vars` (not `.env`) |
 | `ALLOWED_DEV_ORIGINS` | none                  | Extra hosts allowed to open the dev server (comma-separated, e.g. a LAN address) |
 
 `SUZAIRE_*` go in the environment of the script; the Worker variables go in `.dev.vars` (not versioned).
@@ -197,26 +197,38 @@ Apply the migrations first: the new code expects the new schema.
   secrets (they are versions of one Worker): a preview writes to live data.
   Separate environments are planned before going live (`docs/plan.md`).
 
-### Creating the owner account (sign-up gate)
+### Sign-up codes
 
-Sign-up is **closed** by default: `ALLOW_SIGNUP` is not set, and anything other
-than `true` refuses new accounts, by email and by GitHub (`lib/auth.ts`,
-`disableSignUp`). The sign-in page then hides "Create one", and a GitHub
-sign-in without an account comes back with "Account creation is closed".
+Sign-up is open, but creating an account (email or GitHub) needs a
+**single-use code**, kept in the table `signup_codes`. There is no UI: insert
+the codes yourself. The sign-in page asks for the code in "Create one" mode;
+signing in to an existing account needs none.
 
-`wrangler secret put` cannot be used on a preview: it refuses to change a
-secret while the latest version is not deployed. Open sign-up for one upload
-instead, as a variable of that version:
+| Column        | Meaning                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| `code`        | The code (any text; case-sensitive)                                              |
+| `valid_from`  | Not null. UTC, inclusive: `2026-12-01` or `2026-12-01 09:00:00`                  |
+| `valid_until` | Not null, same format                                                            |
+| `used_on`     | Set when the code is used (ISO); `NULL` while available                          |
+| `used_by`     | The account created with it (`user.id`); `NULL` if that account was deleted      |
 
-1. Open: `bunx wrangler versions upload --preview-alias preview --var
-   BETTER_AUTH_URL:https://preview-suzaire.vincentdh.workers.dev --var
-   ALLOW_SIGNUP:true` (after `bunx opennextjs-cloudflare build`).
-2. Create the account on `https://preview-suzaire.vincentdh.workers.dev/sign-in`
-   (email and password, or "Continue with GitHub").
-3. Close it: `bun run upload:preview` (it does not set `ALLOW_SIGNUP`). Check
-   that "No account yet? Create one" is gone from the sign-in page.
+```bash
+# the real D1 (use --local for the local one)
+bunx wrangler d1 execute DB --remote --command \
+  "INSERT INTO signup_codes (code, valid_from, valid_until) VALUES ('$(openssl rand -hex 8)', date('now'), date('now', '+30 days'))"
+bunx wrangler d1 execute DB --remote --command "SELECT code, valid_until, used_on, used_by FROM signup_codes"
+```
 
-Until step 3, anyone who finds the URL can create an account.
+The code is checked twice, and used up only at the end:
+
+1. The sign-in page asks `POST /api/auth/signup-code/check` before an email
+   sign-up and before sending you to GitHub (nothing is used; limited to 10
+   checks per minute per IP).
+2. The server checks it again before creating the account.
+3. Once the account exists, one atomic update sets `used_on` and `used_by`
+   together. If two sign-ups raced for the same code, the loser's account is
+   removed again. A sign-up that fails for another reason leaves the code
+   unused. Apply the migration first (`bun run db:migrate:remote`).
 
 ### Local data
 

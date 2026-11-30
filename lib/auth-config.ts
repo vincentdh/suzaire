@@ -1,13 +1,15 @@
 import { mcp } from "@better-auth/mcp"
+import { eq } from "drizzle-orm"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { APIError } from "better-auth/api"
+import { APIError, createAuthEndpoint } from "better-auth/api"
 import { jwt } from "better-auth/plugins"
 
 import * as authSchema from "./auth-schema.ts"
 import { deleteAccountData } from "./account.ts"
 import { canonicalTimeZone, DEFAULT_TIME_ZONE, type DocsBucket } from "./context.ts"
 import * as oauthSchema from "./oauth-schema.ts"
+import { claimSignupCode, isSignupCodeValid, signupCodeFromHeaders } from "./signup-codes.ts"
 
 // Better Auth configuration, without any Next.js or Worker dependency so tests
 // can build it over node:sqlite. Relative imports with .ts, erasable TS only.
@@ -20,7 +22,6 @@ export type AuthSettings = {
   secret: string | undefined
   /** Public origin of the app (`BETTER_AUTH_URL`), e.g. `https://suzaire.example`. */
   baseURL: string | undefined
-  allowSignUp: boolean
   github?: { clientId: string; clientSecret: string }
   /** Rate limiting (default on, stored in the database). Tests turn it off. */
   rateLimit?: boolean
@@ -70,6 +71,36 @@ export function issuerUrl(baseURL: string | undefined): string {
 /** Canonical MCP resource identifier: the `aud` of every MCP access token. */
 export function mcpResourceUrl(baseURL: string | undefined): string {
   return publicOrigin(baseURL) + MCP_PATH
+}
+
+function invalidSignupCode() {
+  return new APIError("FORBIDDEN", {
+    message: "Invalid, expired or already used sign-up code",
+    code: "INVALID_SIGNUP_CODE",
+  })
+}
+
+/** Path (under the auth base path) where the sign-in page checks a code before sign-up. */
+export const SIGNUP_CODE_CHECK_PATH = "/signup-code/check"
+
+/**
+ * `POST /api/auth/signup-code/check` `{ code }` → `{ valid }`: lets the sign-in
+ * page refuse a bad code before an email sign-up or the trip to GitHub. It
+ * uses nothing up; the real claim happens when the account is created. Behind
+ * Better Auth's rate limiter, with a strict rule so codes cannot be guessed.
+ */
+function signupCodePlugin(db: unknown): BetterAuthPlugin {
+  return {
+    id: "signup-code",
+    endpoints: {
+      checkSignupCode: createAuthEndpoint(SIGNUP_CODE_CHECK_PATH, { method: "POST" }, async (ctx) => {
+        const code = (ctx.body as { code?: unknown } | undefined)?.code
+        const valid = typeof code === "string" && code.length <= 200 && (await isSignupCodeValid(db, code.trim()))
+        return ctx.json({ valid })
+      }),
+    },
+    rateLimit: [{ pathMatcher: (path) => path === SIGNUP_CODE_CHECK_PATH, window: 60, max: 10 }],
+  }
 }
 
 export function createAuth(settings: AuthSettings) {
@@ -129,10 +160,26 @@ export function createAuth(settings: AuthSettings) {
     databaseHooks: {
       user: {
         create: {
-          // A missing or unknown zone (GitHub sign-up, odd browser) falls back to the default.
-          before: async (data) => ({
-            data: { ...data, timeZone: canonicalTimeZone(data.timeZone) ?? DEFAULT_TIME_ZONE },
-          }),
+          // Sign-up needs a single-use code (cookie set by the sign-in page,
+          // after it checked the code: email and the GitHub round trip). Checked
+          // here again without using it; it is used in `after`, once the account
+          // exists. An existing account signing in never reaches these hooks.
+          // A missing or unknown zone (GitHub sign-up, odd browser) falls back
+          // to the default.
+          before: async (data, context) => {
+            const code = signupCodeFromHeaders(context?.request?.headers ?? context?.headers)
+            if (!(await isSignupCodeValid(settings.db, code))) throw invalidSignupCode()
+            return { data: { ...data, timeZone: canonicalTimeZone(data.timeZone) ?? DEFAULT_TIME_ZONE } }
+          },
+          // The code is used only now (`used_on` and `used_by` together). Two
+          // sign-ups that both passed the check above: the one that loses the
+          // claim has its account removed again, before any session exists.
+          after: async (created, context) => {
+            const code = signupCodeFromHeaders(context?.request?.headers ?? context?.headers)
+            if (await claimSignupCode(settings.db, code, created.id)) return
+            await settings.db.delete(authSchema.user).where(eq(authSchema.user.id, created.id))
+            throw invalidSignupCode()
+          },
         },
         update: {
           before: async (data) => {
@@ -149,13 +196,13 @@ export function createAuth(settings: AuthSettings) {
     disabledPaths: ["/token"],
     emailAndPassword: {
       enabled: true,
-      disableSignUp: !settings.allowSignUp,
       minPasswordLength: 10,
     },
     socialProviders: settings.github
-      ? { github: { ...settings.github, disableSignUp: !settings.allowSignUp } }
+      ? { github: settings.github }
       : {},
     plugins: [
+      signupCodePlugin(settings.db),
       jwt({ disableSettingJwtHeader: true }),
       // OAuth 2.1 authorization server for MCP clients (claude.ai, Claude Code).
       mcp({

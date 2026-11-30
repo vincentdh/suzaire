@@ -160,13 +160,17 @@ Ready (2026-11-29):
   does, with highlighted placeholders and a draft banner;
   `docs/privacy-todo.md` lists the placeholders and the Law 25 points for a
   lawyer. Linked from the sign-in page, the footer and the account page.
-- Sign-up gate: closed unless `ALLOW_SIGNUP=true` (not set on the Worker).
+- Sign-up gate: replaced (2026-11-30) by single-use sign-up codes in the table
+  `signup_codes` (migration 0006, `lib/signup-codes.ts`, tests in
+  `tests/account.test.ts`); sign-up is open but needs a code, email or GitHub.
+  Codes are inserted by hand (README "Sign-up codes"). Not yet applied to the
+  remote D1 nor uploaded to the preview.
   README: "Deploying the preview" (migrations, deploy versus upload, GitHub
   callback, owner account procedure, local data).
 - Checked: typecheck, lint, tests, i18n check, OpenNext build, and on
   `wrangler dev` (built Worker, local D1 and R2): sign-up, upload of a cover
   letter, wrong then right password, every row and the R2 object erased,
-  neutral message; sign-up refused with `ALLOW_SIGNUP` unset; `/privacy`
+  neutral message; sign-up refused without a code; `/privacy`
   public in both languages.
 
 Remaining:

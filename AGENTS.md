@@ -101,7 +101,7 @@ this app's folder. This project has its own git repository.
   `mcpResourceUrl`: everything comes from `BETTER_AUTH_URL`, never the Host
   header. Tables in `lib/oauth-schema.ts` (own migration).
 - `lib/auth.ts`: `makeAuth(env)` / `getAuth()`, built per request on the
-  Worker (adds `nextCookies()`): new accounts only when `ALLOW_SIGNUP=true`.
+  Worker (adds `nextCookies()`): new accounts need a single-use code from the `signup_codes` table (`lib/signup-codes.ts`: columns `code`, `valid_from`, `valid_until` (not null), `used_on`, `used_by` → `user.id`; no UI, inserted by hand, see README). The sign-in page puts it in the `suzaire_signup_code` cookie; `POST /api/auth/signup-code/check` validates it before (nothing used); `user.create.before` validates again; `user.create.after` claims it atomically (`used_on` and `used_by` together; the loser of a race has its user deleted).
   Secrets in `.dev.vars` (see `.dev.vars.example`, typed in `env.d.ts`).
   Tables in `lib/auth-schema.ts` (own migration). `lib/auth-client.ts`:
   browser client, with `oauthProviderClient()` so the sign-in and consent

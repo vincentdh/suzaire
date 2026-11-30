@@ -9,10 +9,11 @@ import { account, session, user, verification } from "../lib/auth-schema.ts"
 import type { Ctx } from "../lib/context.ts"
 import { putCoverLetter } from "../lib/documents.ts"
 import { nodeDb } from "../lib/node-db.ts"
+import { signupCodes } from "../lib/signup-codes.ts"
 import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "../lib/oauth-schema.ts"
 import { addNote, createOffer, OfferError } from "../lib/offers.ts"
 import { documents, offerEvents, offers } from "../lib/schema.ts"
-import { createTestDb } from "./helpers.ts"
+import { createTestDb, newSignupCode } from "./helpers.ts"
 import { FakeBucket, pdf } from "./zip.ts"
 
 // Account deletion: everything of user A goes (D1 rows and R2 objects), B keeps
@@ -29,7 +30,6 @@ const auth = createAuth({
   db,
   secret: "test-secret-".padEnd(40, "x"),
   baseURL: BASE,
-  allowSignUp: true,
   rateLimit: false,
   docs: bucket,
 })
@@ -41,7 +41,7 @@ async function call(path: string, json: unknown, cookie?: string): Promise<Respo
 }
 
 async function signUp(email: string): Promise<{ cookie: string; userId: string }> {
-  const res = await call("/api/auth/sign-up/email", { email, password: PASSWORD, name: email })
+  const res = await call("/api/auth/sign-up/email", { email, password: PASSWORD, name: email }, newSignupCode().cookie)
   assert.equal(res.status, 200, await res.clone().text())
   const cookie = res.headers
     .getSetCookie()
@@ -211,16 +211,91 @@ describe("POST /api/auth/delete-user", () => {
 })
 
 describe("sign-up gate", () => {
-  it("refuses new accounts when sign-up is off", async () => {
-    const closed = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), baseURL: BASE, allowSignUp: false, rateLimit: false })
-    const res = await closed.handler(
-      new Request(BASE + "/api/auth/sign-up/email", {
-        method: "POST",
-        headers: { origin: BASE, "content-type": "application/json" },
-        body: JSON.stringify({ email: "stranger@example.com", password: PASSWORD, name: "Stranger" }),
-      })
-    )
+  const body = (email: string) => ({ email, password: PASSWORD, name: "Someone" })
+  const exists = async (email: string) => (await db.select().from(user).where(eq(user.email, email))).length
+
+  it("refuses a sign-up without a code, or with an unknown one", async () => {
+    const none = await call("/api/auth/sign-up/email", body("nocode@example.com"))
+    assert.equal(none.status, 403)
+    assert.equal(((await none.json()) as { code: string }).code, "INVALID_SIGNUP_CODE")
+    const unknown = await call("/api/auth/sign-up/email", body("nocode@example.com"), "suzaire_signup_code=nope")
+    assert.equal(unknown.status, 403)
+    assert.equal(await exists("nocode@example.com"), 0)
+  })
+
+  it("accepts a valid code once, and records who used it", async () => {
+    const { code, cookie } = newSignupCode()
+    const first = await call("/api/auth/sign-up/email", body("first@example.com"), cookie)
+    assert.equal(first.status, 200, await first.clone().text())
+    const userId = ((await first.json()) as { user: { id: string } }).user.id
+    const [row] = await db.select().from(signupCodes).where(eq(signupCodes.code, code))
+    assert.equal(row.used_by, userId)
+    assert.ok(row.used_on)
+
+    const second = await call("/api/auth/sign-up/email", body("second@example.com"), cookie)
+    assert.equal(second.status, 403)
+    assert.equal(await exists("second@example.com"), 0)
+  })
+
+  it("refuses a code outside its validity window", async () => {
+    const { cookie } = newSignupCode()
+    for (const [code, from, until] of [
+      ["future", "2999-01-01", "2999-12-31"],
+      ["past", "2000-01-01", "2000-12-31"],
+    ]) {
+      await db.insert(signupCodes).values({ code, valid_from: from, valid_until: until })
+      const res = await call("/api/auth/sign-up/email", body(`${code}@example.com`), `suzaire_signup_code=${code}`)
+      assert.equal(res.status, 403, code)
+      assert.equal(await exists(`${code}@example.com`), 0)
+    }
+    assert.ok(cookie)
+  })
+
+  it("lets only one of two simultaneous sign-ups win", async () => {
+    const { cookie } = newSignupCode()
+    const [a, b] = await Promise.all([
+      call("/api/auth/sign-up/email", body("race-a@example.com"), cookie),
+      call("/api/auth/sign-up/email", body("race-b@example.com"), cookie),
+    ])
+    assert.deepEqual([a.status, b.status].sort(), [200, 403])
+    // The loser's account is gone again, and the code names the winner only.
+    const winner = a.status === 200 ? "race-a@example.com" : "race-b@example.com"
+    const loser = a.status === 200 ? "race-b@example.com" : "race-a@example.com"
+    assert.equal(await exists(winner), 1)
+    assert.equal(await exists(loser), 0)
+  })
+
+  it("checks a code without using it", async () => {
+    const { code } = newSignupCode()
+    const check = async (c: string) =>
+      ((await (await call("/api/auth/signup-code/check", { code: c })).json()) as { valid: boolean }).valid
+    assert.equal(await check(code), true)
+    assert.equal(await check(code), true)
+    assert.equal(await check("nope"), false)
+    const [row] = await db.select().from(signupCodes).where(eq(signupCodes.code, code))
+    assert.equal(row.used_on, null)
+    assert.equal(row.used_by, null)
+  })
+
+  it("leaves the code unused when the sign-up is refused for another reason", async () => {
+    const { code, cookie } = newSignupCode()
+    const res = await call("/api/auth/sign-up/email", { email: "short@example.com", password: "short", name: "S" }, cookie)
     assert.notEqual(res.status, 200)
-    assert.equal((await db.select().from(user).where(eq(user.email, "stranger@example.com"))).length, 0)
+    const [row] = await db.select().from(signupCodes).where(eq(signupCodes.code, code))
+    assert.equal(row.used_on, null)
+  })
+
+  it("keeps the code row but clears used_by when the account is deleted", async () => {
+    const { code, cookie } = newSignupCode()
+    const res = await call("/api/auth/sign-up/email", body("leaver@example.com"), cookie)
+    const session = res.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .find((c) => c.startsWith("better-auth.session_token="))!
+    const del = await call("/api/auth/delete-user", { password: PASSWORD }, session)
+    assert.equal(del.status, 200, await del.clone().text())
+    const [row] = await db.select().from(signupCodes).where(eq(signupCodes.code, code))
+    assert.equal(row.used_by, null)
+    assert.ok(row.used_on)
   })
 })

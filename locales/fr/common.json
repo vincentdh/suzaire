@@ -48,12 +48,15 @@
     "email": "Courriel",
     "password": "Mot de passe",
     "createAccount": "Créer un compte",
+    "signupCode": "Code d'inscription",
+    "signupCodeHint": "À usage unique. Requis pour créer un compte, par courriel ou avec GitHub.",
     "github": "Continuer avec GitHub",
     "noAccount": "Pas encore de compte? Créez-en un",
     "haveAccount": "Vous avez déjà un compte? Connectez-vous",
     "title": "Connexion",
     "errors": {
-      "signup_disabled": "La création de compte est fermée sur ce site. Demandez au propriétaire de l'ouvrir, ou connectez-vous avec un compte existant.",
+      "unable_to_create_user": "La création du compte a échoué: le code d'inscription est manquant, invalide, expiré ou déjà utilisé.",
+      "invalid_signup_code": "Le code d'inscription est invalide, expiré ou déjà utilisé.",
       "account_not_linked": "Ce courriel a déjà un compte créé autrement. Connectez-vous d'abord avec cette méthode.",
       "generic": "La connexion a échoué. Réessayez."
     }

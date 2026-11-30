@@ -16,7 +16,7 @@ after(() => testDb.cleanup())
 
 const BASE = "http://localhost:3000"
 const db = nodeDb()
-const settings = { db, secret: "test-secret-".padEnd(40, "x"), baseURL: BASE, allowSignUp: true }
+const settings = { db, secret: "test-secret-".padEnd(40, "x"), baseURL: BASE }
 const workers = [createAuth(settings), createAuth(settings)]
 
 function register(i: number, ip: string, extra: Record<string, string> = {}) {

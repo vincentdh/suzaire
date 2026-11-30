@@ -10,7 +10,7 @@ import type { Ctx } from "../lib/context.ts"
 import { nodeDb } from "../lib/node-db.ts"
 import { createOffer, listEvents, listOffers as listOffersOf } from "../lib/offers.ts"
 import { handleMcpRequest } from "../mcp/handler.ts"
-import { createTestDb } from "./helpers.ts"
+import { createTestDb, newSignupCode } from "./helpers.ts"
 
 // End to end over node:sqlite with the real migrations: dynamic client
 // registration, authorization code + PKCE through the sign-in and consent
@@ -28,7 +28,6 @@ const auth = createAuth({
   db,
   secret: "test-secret-".padEnd(40, "x"),
   baseURL: BASE,
-  allowSignUp: true,
   rateLimit: false,
 })
 
@@ -64,6 +63,7 @@ function sessionCookie(response: Response): string {
 async function signUp(email: string, timeZone?: string): Promise<{ cookie: string; userId: string }> {
   const res = await call("/api/auth/sign-up/email", {
     json: { email, password: "correct horse battery", name: email, timeZone },
+    cookie: newSignupCode().cookie,
   })
   assert.equal(res.status, 200, await res.clone().text())
   const body = (await res.json()) as { user: { id: string } }

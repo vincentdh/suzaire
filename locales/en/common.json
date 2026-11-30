@@ -48,12 +48,15 @@
     "email": "Email",
     "password": "Password",
     "createAccount": "Create account",
+    "signupCode": "Sign-up code",
+    "signupCodeHint": "Single use. Needed to create an account, by email or with GitHub.",
     "github": "Continue with GitHub",
     "noAccount": "No account yet? Create one",
     "haveAccount": "Already have an account? Sign in",
     "title": "Sign in",
     "errors": {
-      "signup_disabled": "Account creation is closed on this site. Ask the owner to open it, or sign in with an existing account.",
+      "unable_to_create_user": "Account creation failed: the sign-up code is missing, invalid, expired or already used.",
+      "invalid_signup_code": "The sign-up code is invalid, expired or already used.",
       "account_not_linked": "This email already has an account created another way. Sign in with that method first.",
       "generic": "Sign-in failed. Try again."
     }

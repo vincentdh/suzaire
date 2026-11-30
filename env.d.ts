@@ -5,8 +5,6 @@ interface CloudflareEnv {
   BETTER_AUTH_SECRET?: string
   /** Public origin of the app (required): OAuth issuer and MCP resource derive from it. */
   BETTER_AUTH_URL?: string
-  /** "true" allows new accounts (email and social). Anything else: sign-in only. */
-  ALLOW_SIGNUP?: string
   GITHUB_CLIENT_ID?: string
   GITHUB_CLIENT_SECRET?: string
 }

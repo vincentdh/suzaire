@@ -23,3 +23,14 @@ export function createTestDb(): { file: string; cleanup: () => void } {
   process.env.SUZAIRE_DB = file
   return { file, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
+
+let codeCounter = 0
+
+/** Inserts a valid single-use sign-up code and returns it with the cookie header that carries it. */
+export function newSignupCode(file: string = process.env.SUZAIRE_DB!): { code: string; cookie: string } {
+  const code = `test-code-${++codeCounter}`
+  const sqlite = new DatabaseSync(file)
+  sqlite.prepare("INSERT INTO signup_codes (code, valid_from, valid_until) VALUES (?, '2000-01-01', '2999-12-31')").run(code)
+  sqlite.close()
+  return { code, cookie: `suzaire_signup_code=${code}` }
+}
