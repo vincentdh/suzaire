@@ -183,10 +183,18 @@ export function createAuth(settings: AuthSettings) {
         },
         update: {
           before: async (data) => {
-            if (data.timeZone === undefined) return
-            const timeZone = canonicalTimeZone(data.timeZone)
-            if (!timeZone) throw new APIError("BAD_REQUEST", { message: "Invalid time zone" })
-            return { data: { ...data, timeZone } }
+            const changes = { ...data }
+            if (data.name !== undefined) {
+              const name = String(data.name).trim()
+              if (!name || name.length > 100) throw new APIError("BAD_REQUEST", { message: "Invalid name" })
+              changes.name = name
+            }
+            if (data.timeZone !== undefined) {
+              const timeZone = canonicalTimeZone(data.timeZone)
+              if (!timeZone) throw new APIError("BAD_REQUEST", { message: "Invalid time zone" })
+              changes.timeZone = timeZone
+            }
+            return { data: changes }
           },
         },
       },

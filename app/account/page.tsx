@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 import { AppFooter } from "@/components/app-footer"
 import { AppHeader } from "@/components/app-header"
+import { ChangeName } from "@/components/change-name"
 import { DeleteAccount } from "@/components/delete-account"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SESSION_FRESH_AGE } from "@/lib/auth-config.ts"
@@ -46,6 +47,9 @@ export default async function AccountPage() {
               {t("account.signedInAs", { name: session.user.name, email: session.user.email })}
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            <ChangeName name={session.user.name} />
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>

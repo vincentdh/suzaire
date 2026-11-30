@@ -99,6 +99,13 @@
       "failed": "The account could not be deleted. Nothing was erased; try again.",
       "reauth": "For your safety, sign in again (less than 5 minutes ago) before deleting your account, then come back to this page.",
       "reauthGithub": "Sign in again with GitHub"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Name updated.",
+      "failed": "The name could not be updated. Try again."
     }
   }
 }

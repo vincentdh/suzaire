@@ -210,6 +210,20 @@ describe("POST /api/auth/delete-user", () => {
   })
 })
 
+describe("change name", () => {
+  it("renames the account, trimmed, and refuses an empty or oversized name", async () => {
+    const { cookie, userId } = await signUp("rename@example.com")
+    const ok = await call("/api/auth/update-user", { name: "  New Name  " }, cookie)
+    assert.equal(ok.status, 200, await ok.clone().text())
+    assert.equal((await db.select().from(user).where(eq(user.id, userId)))[0].name, "New Name")
+    for (const name of ["   ", "x".repeat(101)]) {
+      const bad = await call("/api/auth/update-user", { name }, cookie)
+      assert.equal(bad.status, 400, name.length.toString())
+    }
+    assert.equal((await db.select().from(user).where(eq(user.id, userId)))[0].name, "New Name")
+  })
+})
+
 describe("sign-up gate", () => {
   const body = (email: string) => ({ email, password: PASSWORD, name: "Someone" })
   const exists = async (email: string) => (await db.select().from(user).where(eq(user.email, email))).length

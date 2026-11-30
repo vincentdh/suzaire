@@ -99,6 +99,13 @@
       "failed": "Le compte n’a pas pu être supprimé. Rien n’a été effacé; réessayez.",
       "reauth": "Par sécurité, reconnectez-vous (il y a moins de 5 minutes) avant de supprimer votre compte, puis revenez à cette page.",
       "reauthGithub": "Se reconnecter avec GitHub"
+    },
+    "name": {
+      "label": "Nom",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Nom mis à jour.",
+      "failed": "Le nom n'a pas pu être modifié. Réessayez."
     }
   }
 }
