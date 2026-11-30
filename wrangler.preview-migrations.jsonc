@@ -1,0 +1,15 @@
+{
+  // Only used to apply the migrations to the Preview database:
+  //   bun run db:migrate:preview
+  // Keep database_id equal to previews.d1_databases in wrangler.jsonc.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suzaire",
+  "d1_databases": [
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "suzaire-preview",
+      "database_id": "78755dec-73b6-4cea-b9b2-8c1975163c54",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

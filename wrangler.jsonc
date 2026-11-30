@@ -9,21 +9,17 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
-  // Not secrets. Secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
-  // are set on the Worker itself. .dev.vars overrides these locally.
-  //
-  // BETTER_AUTH_URL is the public address of the DEPLOYED Worker (`deploy`): the live
-  // one, https://suzaire.egvh.ca (not live yet). Preview versions never edit this
-  // file: `bun run upload:preview` overrides it on the command line with
-  // --var BETTER_AUTH_URL:https://preview-suzaire.vincentdh.workers.dev
+  // PRODUCTION = this top level (`bun run deploy`, branch main). Not secrets:
+  // secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) are set
+  // with `wrangler secret put`, separately for production and for Previews.
+  // .dev.vars overrides these locally. Live address: https://suzaire.egvh.ca (not live yet).
   "vars": {
     "BETTER_AUTH_URL": "https://suzaire.egvh.ca"
   },
   "d1_databases": [
     {
       "binding": "DB",
-      // Created on the account on 2026-11-29. Local dev and tests still use the
-      // emulated database (.wrangler/state), never this one.
+      // Production database. Local dev and tests use the emulated database (.wrangler/state).
       "database_name": "suzaire",
       "database_id": "fc9afa4f-de49-4e02-8f73-128e9a22e0c9",
       "migrations_dir": "drizzle"
@@ -32,9 +28,33 @@
   "r2_buckets": [
     {
       "binding": "DOCS",
-      // Cover letters. Bucket created on the account on 2026-11-29; local dev
-      // uses the emulated bucket.
+      // Cover letters (production).
       "bucket_name": "suzaire-docs"
     }
-  ]
+  ],
+  // `workers.dev` addresses for Previews (applied by `wrangler deploy`).
+  "preview_urls": true,
+  // PREVIEW (Worker Previews, `bun run preview`): does NOT inherit the settings above.
+  // Its own address, database and bucket, so a Preview never touches production data.
+  // `assets`, `compatibility_*` and `observability` stay at the top level. The preview
+  // database needs the migrations too: `bun run db:migrate:preview`
+  // (wrangler.preview-migrations.jsonc points at the same database).
+  "previews": {
+    "vars": {
+      "BETTER_AUTH_URL": "https://preview-suzaire.vincentdh.workers.dev"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "suzaire-preview",
+        "database_id": "78755dec-73b6-4cea-b9b2-8c1975163c54"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "DOCS",
+        "bucket_name": "suzaire-preview-docs"
+      }
+    ]
+  }
 }

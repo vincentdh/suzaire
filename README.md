@@ -30,7 +30,7 @@ changes made by an agent are marked "AI".
 
 - [Next.js](https://nextjs.org) 16 (App Router) and React 19
 - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com)
-- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle, R2 for cover letters; local emulation, preview at `https://preview-suzaire.vincentdh.workers.dev`
+- Cloudflare Workers (OpenNext) and D1 (SQLite) through Drizzle, R2 for cover letters; local emulation, separate Preview at `https://preview-suzaire.vincentdh.workers.dev`
 - [Model Context Protocol](https://modelcontextprotocol.io) TypeScript SDK
 - [Bun](https://bun.sh) as the package manager; Node 24 or later to run it
 
@@ -141,61 +141,71 @@ OAuth endpoints, all derived from `BETTER_AUTH_URL`:
 | `bun run test`      | Run the tests               |
 | `bun run db:generate` / `db:migrate` | Create / apply Drizzle migrations (local D1) |
 | `bun run db:migrate:remote` | Apply the migrations to the real D1 database (remote) |
-| `bun run deploy` | Build the Worker and deploy it live (see below) |
-| `bun run upload` | Build the Worker and upload a version without making it live |
+| `bun run deploy` | Build the Worker and deploy it live (production) |
+| `bun run deploy:preview` | Build and deploy the Preview (own database, bucket, secrets) |
+| `bun run db:migrate:preview` | Apply the migrations to the Preview database |
 | `bun run i18n:check` | Check that `en` and `fr` have the same keys |
 
-## Deploying the preview
+## Production and Preview (Cloudflare)
 
-The first deployment is a **preview** version at `https://preview-suzaire.vincentdh.workers.dev`,
-not a real launch: the privacy policy is still a draft
-(`docs/privacy-todo.md`).
+One Worker, `suzaire`, with two kinds of deployment that share nothing
+(Cloudflare Worker Previews; `wrangler.jsonc`: the top level is production, the
+`previews` block is the Preview):
 
-### Already in place
+| | Production (`main`) | Preview |
+| --- | --- | --- |
+| Command | `bun run deploy` | `bun run deploy:preview` |
+| Address | `https://suzaire.egvh.ca` (not live yet) | `https://preview-suzaire.vincentdh.workers.dev` |
+| D1 | `suzaire` | `suzaire-preview` |
+| R2 | `suzaire-docs` | `suzaire-preview-docs` |
+| `BETTER_AUTH_URL` | `vars` | `previews.vars` |
+| Secrets | `wrangler secret put` | `wrangler preview base-config secret put` |
+| Migrations | `bun run db:migrate:remote` | `bun run db:migrate:preview` |
 
-- D1 database `suzaire` and R2 bucket `suzaire-docs`, bound in
-  `wrangler.jsonc` (`DB`, `DOCS`).
-- Secrets on the Worker: `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`,
-  `GITHUB_CLIENT_SECRET` (`bunx wrangler secret list` shows their names).
-- `BETTER_AUTH_URL` in the `vars` of `wrangler.jsonc` is the address of the
-  deployed (live) Worker, `https://suzaire.egvh.ca`. A preview version gets its
-  own value on the command line (`bun run upload:preview`), so the file is
-  never edited to preview. `.dev.vars` is never uploaded: it only overrides
-  values locally.
+A Preview does not inherit production settings: variables, bindings and
+secrets are its own, so it never touches production data. `assets` and
+`compatibility_*` stay at the top level. Local dev (`bun run dev`) uses the
+emulated database and `.dev.vars`, never these.
 
-### GitHub OAuth App
+### Secrets
 
-In the GitHub OAuth App used by the Worker, set the homepage to
-`https://preview-suzaire.vincentdh.workers.dev` and the authorization
-callback URL to
-`https://preview-suzaire.vincentdh.workers.dev/api/auth/callback/github`. A GitHub
-OAuth App has a single callback URL, so local development needs its own app
-(callback `http://localhost:3000/api/auth/callback/github`).
-
-### Commands
+Never in a file. Three per side (`BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET`), different values for production and Preview (a
+GitHub OAuth App has one callback URL, so each side has its own app):
 
 ```bash
-bun run db:migrate:remote   # apply the migrations to the real D1 first
-bun run upload:preview      # build, then upload a version under the alias "preview"
+bunx wrangler preview base-config secret put BETTER_AUTH_SECRET   # Preview (also: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET)
+bunx wrangler secret put BETTER_AUTH_SECRET                       # production (when going live)
 ```
 
-Apply the migrations first: the new code expects the new schema.
+`bunx wrangler preview base-config secret ...` gives the secrets to Previews
+created afterwards; change an existing Preview with
+`bunx wrangler preview secret put <KEY> --name preview`. `BETTER_AUTH_SECRET`:
+`openssl rand -base64 32`.
 
-- `upload:preview` (`wrangler versions upload --preview-alias preview`) uploads
-  a version **without making it live**. It is served at the stable address
-  `https://preview-suzaire.vincentdh.workers.dev`; uploading again with the
-  same alias replaces what that address serves. The deployed version, and
-  `suzaire.egvh.ca` later, are untouched. The version's `BETTER_AUTH_URL` is
-  the alias address, which is what sign-in, cookies, OAuth and the MCP
-  endpoint check the origin against.
-- Each upload also has its own address (`<version>-suzaire.vincentdh.workers.dev`);
-  sign-in does not work there (other origin).
-- `deploy` (`bun run deploy`) is the **live** release: it sends 100% of the
-  traffic of the Worker (and of its custom domains) to the new version, with
-  `BETTER_AUTH_URL` from `wrangler.jsonc`. Not used yet.
-- A preview and the live version share the same D1 database, R2 bucket and
-  secrets (they are versions of one Worker): a preview writes to live data.
-  Separate environments are planned before going live (`docs/plan.md`).
+### GitHub OAuth Apps
+
+Preview: homepage `https://preview-suzaire.vincentdh.workers.dev`, callback
+`https://preview-suzaire.vincentdh.workers.dev/api/auth/callback/github`.
+Production: its own app with `https://suzaire.egvh.ca` and
+`https://suzaire.egvh.ca/api/auth/callback/github`. Local development needs a
+third one (callback `http://localhost:3000/api/auth/callback/github`).
+
+### Deploying the Preview
+
+```bash
+bun run db:migrate:preview   # apply the migrations to the Preview database first
+bun run deploy:preview       # build, then create or update the Preview named "preview"
+```
+
+The Preview is named `preview` (not the git branch) so that its address stays
+the one set in `previews.vars` and in the GitHub app. Previews are public by
+default: put Cloudflare Access in front if needed.
+
+### Deploying production
+
+`bun run db:migrate:remote`, then `bun run deploy`: this makes the Worker live
+(and enables `preview_urls`). Not done yet.
 
 ### Sign-up codes
 
@@ -213,7 +223,7 @@ signing in to an existing account needs none.
 | `used_by`     | The account created with it (`user.id`); `NULL` if that account was deleted      |
 
 ```bash
-# the real D1 (use --local for the local one)
+# production D1 (--local: local one; for the Preview database use --config wrangler.preview-migrations.jsonc and PREVIEW_DB)
 bunx wrangler d1 execute DB --remote --command \
   "INSERT INTO signup_codes (code, valid_from, valid_until) VALUES ('$(openssl rand -hex 8)', date('now'), date('now', '+30 days'))"
 bunx wrangler d1 execute DB --remote --command "SELECT code, valid_until, used_on, used_by FROM signup_codes"
@@ -228,7 +238,7 @@ The code is checked twice, and used up only at the end:
 3. Once the account exists, one atomic update sets `used_on` and `used_by`
    together. If two sign-ups raced for the same code, the loser's account is
    removed again. A sign-up that fails for another reason leaves the code
-   unused. Apply the migration first (`bun run db:migrate:remote`).
+   unused. Apply the migrations first.
 
 ### Local data
 

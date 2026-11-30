@@ -37,11 +37,12 @@ and its secrets are set; nothing is deployed yet. Step 8 is in progress.**
 - **Statuses**: fixed for now (not configurable per user).
 - **Language**: all code, identifiers, comments and MCP tool descriptions are
   in English. Every displayed string goes through i18next (spec to come).
-- **Addresses**: preview `https://preview-suzaire.vincentdh.workers.dev`, a
-  non-deployed Worker version under the alias `preview`
-  (`bun run upload:preview`, which passes `BETTER_AUTH_URL` on the command
-  line); live `https://suzaire.egvh.ca` (not live yet), the value of
-  `BETTER_AUTH_URL` in `wrangler.jsonc`, used by `deploy`.
+- **Addresses and environments** (2026-11-30): Cloudflare Worker Previews. The
+  top level of `wrangler.jsonc` is production (`bun run deploy`, live
+  `https://suzaire.egvh.ca`, not live yet); the `previews` block is the Preview
+  (`bun run deploy:preview`, `https://preview-suzaire.vincentdh.workers.dev`),
+  with its own D1 `suzaire-preview`, R2 `suzaire-preview-docs`, variables and
+  secrets. The old method (`versions upload --preview-alias`) is retired.
 - **Commercial use**: Workers' free plan allows it; revisit costs when needed.
 
 ## Steps
@@ -209,16 +210,13 @@ Open, before step 8 (public launch):
 
 ## Before going live
 
-- **Separate preview and live environments.** Preview and live now share one
-  Worker's D1 database, R2 bucket and secrets (a preview writes to live data).
-  Use wrangler environments: the top level is the live Worker `suzaire`
-  (`https://suzaire.egvh.ca`), `env.preview` is a separate Worker
-  `suzaire-preview` (`https://preview.suzaire.egvh.ca`), each with its own
-  `BETTER_AUTH_URL`, D1 database, R2 bucket, secrets (`BETTER_AUTH_SECRET`,
-  GitHub OAuth) and custom domain. Bindings are not inherited between
-  environments: redeclare them. Migrations are applied to each database.
-  Non-secret variables stay in `wrangler.jsonc` (a deploy overwrites those set
-  in the dashboard); only secrets live in the dashboard.
+- **Environments separated** (2026-11-30, Worker Previews): see "Addresses and
+  environments". Remaining: production secrets (`wrangler secret put`) and its
+  own GitHub OAuth App; `bun run db:migrate:remote` then `bun run deploy`;
+  attach `suzaire.egvh.ca`; restrict dynamic client registration; Previews are
+  public (consider Cloudflare Access). The former preview data (one account,
+  one sign-up code) is in the production D1 `suzaire`; the Preview database
+  `suzaire-preview` starts empty (create its own account and codes).
 
 ## Open questions
 

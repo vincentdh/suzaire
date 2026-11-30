@@ -20,7 +20,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:seed": "node scripts/seed.ts",
     "test": "node --test tests/*.test.ts",
-    "upload:preview": "opennextjs-cloudflare build && wrangler versions upload --preview-alias preview --var BETTER_AUTH_URL:https://preview-suzaire.vincentdh.workers.dev --message preview"
+    "deploy:preview": "opennextjs-cloudflare build && wrangler preview --name preview --message preview",
+    "db:migrate:preview": "wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

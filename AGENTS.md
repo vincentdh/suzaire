@@ -37,7 +37,7 @@ this app's folder. This project has its own git repository.
 - Cloudflare Workers through OpenNext (`@opennextjs/cloudflare`), database
   Cloudflare D1 (SQLite) through Drizzle. `next dev` gets the `DB` binding from
   local emulation (`initOpenNextCloudflareForDev`, state in `.wrangler/`).
-  There is no standalone Node mode for the web app. No deploy yet.
+  There is no standalone Node mode for the web app. Production (`wrangler.jsonc` top level, `bun run deploy`, not live yet) and Preview (`previews` block, `bun run deploy:preview`) are separate: own D1, R2, variables and secrets (README, "Production and Preview").
 - MCP server over **Streamable HTTP** (`app/mcp/route.ts`, stateless, OAuth
   2.1 bearer tokens from our own Better Auth server), with
   `@modelcontextprotocol/sdk`. It needs the
