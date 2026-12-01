@@ -21,13 +21,6 @@
   "vars": {
     "BETTER_AUTH_URL": "https://suzaire.egvh.ca"
   },
-  "secrets": {
-    "required": [
-      "BETTER_AUTH_SECRET",
-      "GITHUB_CLIENT_ID",
-      "GITHUB_CLIENT_SECRET"
-    ]
-  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -54,13 +47,6 @@
   "previews": {
     "vars": {
       "BETTER_AUTH_URL": "https://preview-suzaire.vincentdh.workers.dev"
-    },
-    "secrets": {
-      "required": [
-        "BETTER_AUTH_SECRET",
-        "GITHUB_CLIENT_ID",
-        "GITHUB_CLIENT_SECRET"
-      ]
     },
     "d1_databases": [
       {
