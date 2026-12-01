@@ -54,7 +54,7 @@ export const OAUTH_SCOPES = ["openid", "profile", "email", "offline_access", OFF
  */
 export function publicOrigin(baseURL: string | undefined): string {
   if (!baseURL) {
-    throw new Error("BETTER_AUTH_URL is not set. Copy .dev.vars.example to .dev.vars.")
+    throw new Error("BETTER_AUTH_URL is not set.")
   }
   const url = new URL(baseURL)
   if (url.pathname !== "/" || url.search || url.hash) {
@@ -105,7 +105,7 @@ function signupCodePlugin(db: unknown): BetterAuthPlugin {
 
 export function createAuth(settings: AuthSettings) {
   if (!settings.secret) {
-    throw new Error("BETTER_AUTH_SECRET is not set. Copy .dev.vars.example to .dev.vars.")
+    throw new Error("BETTER_AUTH_SECRET is not set.")
   }
   const origin = publicOrigin(settings.baseURL)
   return betterAuth({
