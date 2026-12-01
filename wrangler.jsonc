@@ -3,18 +3,30 @@
   "name": "suzaire",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   // PRODUCTION = this top level (`bun run deploy`, branch main). Not secrets:
   // secrets (BETTER_AUTH_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET) are set
   // with `wrangler secret put`, separately for production and for Previews.
   // .dev.vars overrides these locally. Live address: https://suzaire.egvh.ca (not live yet).
   "vars": {
     "BETTER_AUTH_URL": "https://suzaire.egvh.ca"
+  },
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET"
+    ]
   },
   "d1_databases": [
     {
@@ -42,6 +54,13 @@
   "previews": {
     "vars": {
       "BETTER_AUTH_URL": "https://preview-suzaire.vincentdh.workers.dev"
+    },
+    "secrets": {
+      "required": [
+        "BETTER_AUTH_SECRET",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET"
+      ]
     },
     "d1_databases": [
       {
